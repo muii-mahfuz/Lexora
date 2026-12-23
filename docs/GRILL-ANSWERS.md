@@ -78,4 +78,7 @@ Default access:
 - **A40** Server-side sessions: 8 hours idle, 7 days maximum, Membership state is checked on every request, so suspension or deactivation cuts off that Organization at once and leaves the person's other Organizations working.
 - **A41** Modular monolith with the briefing's stack: Next.js, NestJS, TypeScript, Tailwind, shadcn/ui, PostgreSQL, Prisma, Redis, BullMQ, Socket.IO, S3-compatible storage, Swagger, Jest, Playwright, Docker, GitHub Actions.
 
+## Needs a human (not blocking the schema)
 
+- Bangladesh tax, trust-account (retainer), privacy, retention and professional rules. Nothing here is a compliance claim.
+- The team's approval of this file.

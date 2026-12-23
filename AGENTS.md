@@ -1,6 +1,6 @@
 # Team and AI rules
 
-Read `docs/` before writing code. Decisions (`docs/adr`, `GRILL-ANSWERS.md`, `DATA-MODEL.md`) win over other documents.
+Read `docs/` before writing code, including `docs/CODING-CONVENTIONS.md`. Decisions (`docs/adr`, `GRILL-ANSWERS.md`, `DATA-MODEL.md`) win over other documents.
 If something is missing or conflicts, ask the team and record the answer in `docs/`.
 
 ## Ownership
