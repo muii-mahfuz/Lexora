@@ -48,3 +48,4 @@ Local checks include lint, typecheck, tests, build, whitespace and diff review. 
 - 1.3 Partial. Login input checks only. Normalized identity lookup, lockout and generic credential errors depend on the authentication service and Member 3. Verified 1.1 push acd600c and 1.2 push 372a07f.
 - 1.4 Partial. Staged login service and existing repository interfaces with lockout and stale verification tests. Member 3 must serialize counters and atomically condition reset and issuance. No production adapters or audit. 1.3 push verified at 95e3a4b.
 - 1.5 Partial. Check session identity, revocation, idle and absolute deadlines. Missing persistence and atomic touch. 1.4 push verified at c790822.
+- 1.6 Awaiting team decision. Proposal only. 1.5 push verified at bdad29b.
