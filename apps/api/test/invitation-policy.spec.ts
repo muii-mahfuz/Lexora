@@ -1,7 +1,10 @@
 import { Actor } from '../src/access/access-policy';
 import {
+  canTransferInvitation,
   Invitation,
+  pendingRoleChange,
   planStaffInvitation,
+  visibleInvitations,
 } from '../src/invitations/invitation-policy';
 
 const actor: Actor = {
@@ -41,5 +44,34 @@ describe('Staff invitations', () => {
       .toBe('deny');
     expect(planStaffInvitation(actor, 'a', email, 'lawyer', true,
       [{ ...prior, organizationId: 'b' }])).toBe('sent');
+  });
+});
+
+describe('Invitation management', () => {
+  it('filters by organization and removes internal fields', () => {
+    const secretRow = { ...prior, tokenHash: 'hidden' };
+    expect(visibleInvitations(actor, [secretRow, { ...prior, organizationId: 'b' }]))
+      .toEqual([prior]);
+    expect(visibleInvitations({ ...actor, state: 'suspended' }, [prior])).toEqual([]);
+  });
+
+  it('restricts transfers to eligible owners in the same firm', () => {
+    const owner = { ...actor, membershipId: 'second', identityId: 'other' };
+    expect(canTransferInvitation(actor, prior, owner)).toBe(true);
+    expect(canTransferInvitation(actor, prior, { ...owner, organizationId: 'b' })).toBe(false);
+    expect(canTransferInvitation(actor, prior, { ...owner, role: 'lawyer' })).toBe(false);
+  });
+
+  it('voids prior authorization and keeps pending changes separate from active roles', () => {
+    expect(pendingRoleChange(actor, prior, 'managing_partner', false)).toBe('reapprove');
+    expect(pendingRoleChange(actor, prior, 'intake_officer', false)).toBe('replace');
+    const accepted = { ...prior, status: 'accepted' };
+    expect(pendingRoleChange(actor, accepted, 'managing_partner', true))
+      .toBe('reapprove_and_acknowledge');
+    expect(pendingRoleChange(actor, { ...accepted, organizationId: 'b' }, 'lawyer', true))
+      .toBe('deny');
+    expect(pendingRoleChange(actor, accepted, 'lawyer', true)).toBe('deny');
+    expect(pendingRoleChange(actor, accepted, 'finance_officer', true)).toBe('acknowledge');
+    expect(pendingRoleChange(actor, accepted, 'finance_officer', false)).toBe('deny');
   });
 });

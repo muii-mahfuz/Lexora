@@ -40,3 +40,35 @@ export function planStaffInvitation(
   }
   return isPrivileged(proposedRole) ? 'awaiting_approval' : 'sent';
 }
+
+export function visibleInvitations(actor: Actor, rows: readonly Invitation[]): Invitation[] {
+  if (checkAccess(actor.identityId, actor, actor.organizationId, 'invitation.manage') !== 'allow') {
+    return [];
+  }
+  return rows.filter((row) => row.organizationId === actor.organizationId)
+    .map(({ organizationId, emailNormalized, proposedRole, status, inviterId }) =>
+      ({ organizationId, emailNormalized, proposedRole, status, inviterId }));
+}
+
+export function canTransferInvitation(actor: Actor, row: Invitation, owner: Actor): boolean {
+  return ['sent', 'awaiting_approval'].includes(row.status) &&
+    [actor, owner].every((member) =>
+      checkAccess(member.identityId, member, row.organizationId, 'invitation.manage') === 'allow',
+    );
+}
+
+export function pendingRoleChange(
+  actor: Actor, row: Invitation, nextRole: Role, pendingMembership: boolean,
+): 'deny' | 'acknowledge' | 'reapprove' | 'reapprove_and_acknowledge' | 'replace' {
+  if (nextRole === 'client' || row.proposedRole === 'client' || nextRole === row.proposedRole ||
+      checkAccess(actor.identityId, actor, row.organizationId, 'role.assign') !== 'allow') {
+    return 'deny';
+  }
+  if (row.status === 'accepted' && pendingMembership) {
+    return isPrivileged(nextRole) ? 'reapprove_and_acknowledge' : 'acknowledge';
+  }
+  if (!['sent', 'awaiting_approval'].includes(row.status)) {
+    return 'deny';
+  }
+  return isPrivileged(nextRole) ? 'reapprove' : 'replace';
+}
