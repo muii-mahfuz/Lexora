@@ -52,3 +52,16 @@ export function invitationDecision(
   }
   return decision === 'approve' ? 'dispatch' : null;
 }
+
+// Only evaluate after operator authentication and a complete eligibility lookup.
+export function canUseOperatorFallback(
+  operatorIdentityId: string,
+  request: ApprovalRequest,
+  invitation: Invitation & { id: string },
+  eligibleAlternatives: number,
+): boolean {
+  return isCurrentRequest(request, invitation) &&
+    !!operatorIdentityId.trim() && !!request.requesterIdentityId.trim() &&
+    operatorIdentityId.trim().toLowerCase() !== request.requesterIdentityId.trim().toLowerCase() &&
+    eligibleAlternatives === 0;
+}

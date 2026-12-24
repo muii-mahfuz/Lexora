@@ -1,6 +1,6 @@
 import { Actor } from '../src/access/access-policy';
 import {
-  ApprovalRequest, canDecide, invitationDecision,
+  ApprovalRequest, canDecide, invitationDecision, canUseOperatorFallback,
 } from '../src/approvals/approval-policy';
 
 const actor: Actor = {
@@ -43,5 +43,17 @@ describe('Second-person authorization for approval or rejection', () => {
     { proposedRole: 'managing_partner' as const }, { decidedAt: new Date() },
   ])('blocks changed or decided requests %#', (change) => {
     expect(canDecide(actor, { ...request, ...change }, invitation)).toBe(false);
+  });
+});
+
+describe('Operator fallback', () => {
+  it('requires no eligible alternative and an independent operator', () => {
+    expect(canUseOperatorFallback('operator', request, invitation, 0)).toBe(true);
+    expect(canUseOperatorFallback('operator', request, invitation, 1)).toBe(false);
+    expect(canUseOperatorFallback('first', request, invitation, 0)).toBe(false);
+    expect(canUseOperatorFallback(' FIRST ', request, invitation, 0)).toBe(false);
+    expect(canUseOperatorFallback('', request, invitation, 0)).toBe(false);
+    expect(canUseOperatorFallback('operator', { ...request, decidedAt: new Date() },
+      invitation, 0)).toBe(false);
   });
 });
