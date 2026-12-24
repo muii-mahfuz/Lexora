@@ -51,3 +51,4 @@ Local checks include lint, typecheck, tests, build, whitespace and diff review. 
 - 1.6 Awaiting team decision. Proposal only. 1.5 push verified at bdad29b.
 - 1.6 proposal push verified at 1e6ee5e. 1.7 blocked by transport, HTTP contract, persistence and audit. 1.8 partial logout, replay and revocation failure tests. Need live guard, revocation and cookie clearing.
 - 1.9 Partial. Filter own Active firms and exclude missing identifiers and duplicates. Need membership reads and approved /me response. 1.8 push verified at d1fa57a.
+- 1.10 Partial. Feature-only selection logic skips a single firm and blocks stale navigation. Web tests now use the Node 22.24 built-in TypeScript strip flag. Screens need Member 4 and browser policy. 1.9 push verified at 001cfe3.
