@@ -49,3 +49,4 @@ Local checks include lint, typecheck, tests, build, whitespace and diff review. 
 - 1.4 Partial. Staged login service and existing repository interfaces with lockout and stale verification tests. Member 3 must serialize counters and atomically condition reset and issuance. No production adapters or audit. 1.3 push verified at 95e3a4b.
 - 1.5 Partial. Check session identity, revocation, idle and absolute deadlines. Missing persistence and atomic touch. 1.4 push verified at c790822.
 - 1.6 Awaiting team decision. Proposal only. 1.5 push verified at bdad29b.
+- 1.6 proposal push verified at 1e6ee5e. 1.7 blocked by transport, HTTP contract, persistence and audit. 1.8 partial logout, replay and revocation failure tests. Need live guard, revocation and cookie clearing.

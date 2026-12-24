@@ -10,6 +10,9 @@ export class SessionService {
     private readonly sessions: SessionRepository,
   ) {}
 
+  async logout(sessionId: string): Promise<void> {
+    await this.sessions.revokeSession(sessionId, new Date());
+  }
 
   async authenticate(sessionId: string | undefined): Promise<string | null> {
     if (!sessionId) {

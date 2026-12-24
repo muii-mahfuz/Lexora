@@ -64,4 +64,26 @@ describe('SessionService', () => {
     await expect(service.authenticate(session.id)).resolves.toBeNull();
   });
 
+  it('revokes only the current session and denies replay', async () => {
+    const rows = new Map([
+      [session.id, session],
+      ['other', { ...session, id: 'other' }],
+    ]);
+    repository.findSessionById.mockImplementation(async (id) => rows.get(id) ?? null);
+    repository.revokeSession.mockImplementation(async (id, revokedAt) => {
+      const row = rows.get(id);
+      if (row) {
+        rows.set(id, { ...row, revokedAt });
+      }
+    });
+    await service.logout(session.id);
+    expect(repository.revokeSession).toHaveBeenCalledWith(session.id, new Date(now));
+    await expect(service.authenticate(session.id)).resolves.toBeNull();
+    await expect(service.authenticate('other')).resolves.toBe(session.identityId);
+  });
+
+  it('does not report success if revocation fails', async () => {
+    repository.revokeSession.mockRejectedValue(new Error('Unavailable'));
+    await expect(service.logout(session.id)).rejects.toThrow('Unavailable');
+  });
 });
