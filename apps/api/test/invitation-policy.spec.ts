@@ -1,5 +1,6 @@
 import { Actor } from '../src/access/access-policy';
 import {
+  canRevoke,
   canTransferInvitation,
   Invitation,
   pendingRoleChange,
@@ -73,5 +74,19 @@ describe('Invitation management', () => {
     expect(pendingRoleChange(actor, accepted, 'lawyer', true)).toBe('deny');
     expect(pendingRoleChange(actor, accepted, 'finance_officer', true)).toBe('acknowledge');
     expect(pendingRoleChange(actor, accepted, 'finance_officer', false)).toBe('deny');
+  });
+});
+
+describe('Revocation', () => {
+  it('allows the original inviter or an authorized manager before acceptance', () => {
+    const inviter = { ...actor, role: 'lawyer' as const };
+    expect(canRevoke(inviter, prior)).toBe(true);
+    expect(canRevoke({ ...inviter, membershipId: 'unrelated' }, prior)).toBe(false);
+    expect(canRevoke({ ...actor, membershipId: 'another' }, prior)).toBe(true);
+    expect(canRevoke({ ...actor, role: 'managing_partner', membershipId: 'mp' }, prior))
+      .toBe(true);
+    expect(canRevoke({ ...actor, organizationId: 'b' }, prior)).toBe(false);
+    expect(canRevoke({ ...actor, state: 'suspended' }, prior)).toBe(false);
+    expect(canRevoke(actor, { ...prior, status: 'accepted' })).toBe(false);
   });
 });

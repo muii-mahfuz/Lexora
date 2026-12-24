@@ -72,3 +72,13 @@ export function pendingRoleChange(
   }
   return isPrivileged(nextRole) ? 'reapprove' : 'replace';
 }
+
+export function canRevoke(actor: Actor, row: Invitation): boolean {
+  if (!['awaiting_approval', 'sent'].includes(row.status) ||
+      actor.state !== 'active' || !actor.identityId || !actor.membershipId ||
+      !row.organizationId || actor.organizationId !== row.organizationId) {
+    return false;
+  }
+  return actor.membershipId === row.inviterId ||
+    checkAccess(actor.identityId, actor, row.organizationId, 'invitation.manage') === 'allow';
+}
