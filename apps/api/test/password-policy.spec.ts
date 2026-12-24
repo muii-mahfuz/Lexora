@@ -23,4 +23,13 @@ describe('Password Policy', () => {
   it('should reject an empty password', () => {
     expect(isPasswordValid('')).toBe(false);
   });
+
+  it('counts each supplementary Unicode character once', () => {
+    expect(isPasswordValid('🔐'.repeat(11))).toBe(false);
+    expect(isPasswordValid('🔐'.repeat(12))).toBe(true);
+  });
+
+  it('rejects unpaired surrogates before UTF-8 conversion', () => {
+    expect(isPasswordValid('x'.repeat(12) + '\ud800')).toBe(false);
+  });
 });
