@@ -8,6 +8,23 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: lexora
+          POSTGRES_PASSWORD: lexora
+          POSTGRES_DB: lexora_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U lexora -d lexora_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://lexora:lexora@localhost:5432/lexora_test?schema=public
+      TEST_DATABASE_URL: postgresql://lexora:lexora@localhost:5432/lexora_test?schema=public
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -16,7 +33,13 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Apply migrations
+        run: pnpm --filter @lexora/api exec prisma migrate deploy --schema=prisma/schema.prisma
+      - name: Seed integration data
+        working-directory: apps/api
+        run: node --experimental-strip-types prisma/seed.ts
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+
