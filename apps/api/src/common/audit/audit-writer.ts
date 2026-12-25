@@ -21,6 +21,7 @@ export type AuditAction =
   | 'intake.conflict_check_started'
   | 'intake.accepted'
   | 'intake.rejected'
+  | 'matter.created'
   | 'matter.lawyer_assigned';
 
 /** Call within the same transaction as the associated business change. */
@@ -35,6 +36,9 @@ export async function appendAudit(
     requestId: string;
     conflictResult?: 'clear' | 'potential_conflict';
     checkedByMembershipId?: string;
+    assignedMembershipId?: string;
+    matterNumber?: string;
+    billingModel?: 'hourly' | 'fixed_fee' | 'retainer_based' | 'expense_based';
     at?: Date;
   },
 ): Promise<void> {
@@ -49,6 +53,9 @@ export async function appendAudit(
         requestId: event.requestId,
         ...(event.conflictResult ? { conflictResult: event.conflictResult } : {}),
         ...(event.checkedByMembershipId ? { checkedByMembershipId: event.checkedByMembershipId } : {}),
+        ...(event.assignedMembershipId ? { assignedMembershipId: event.assignedMembershipId } : {}),
+        ...(event.matterNumber ? { matterNumber: event.matterNumber } : {}),
+        ...(event.billingModel ? { billingModel: event.billingModel } : {}),
       },
       ...(event.at ? { at: event.at } : {}),
     },
