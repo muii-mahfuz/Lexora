@@ -1,15 +1,30 @@
 import type { Prisma } from '@prisma/client';
 
+export type AuditAction =
+  | 'auth.login_succeeded'
+  | 'auth.login_failed'
+  | 'auth.logout'
+  | 'invitation.created'
+  | 'invitation.approved'
+  | 'invitation.rejected'
+  | 'invitation.accepted'
+  | 'membership.suspended'
+  | 'membership.reactivated'
+  | 'intake.conflict_result_recorded'
+  | 'intake.accepted'
+  | 'intake.rejected'
+  | 'matter.lawyer_assigned';
+
 /** Call within the same transaction as the associated business change. */
 export async function appendAudit(
   tx: Prisma.TransactionClient,
   event: {
     organizationId: string | null;
     actorId: string | null;
-    action: string;
+    action: AuditAction;
     targetType: string;
     targetId: string;
-    requestId?: string;
+    requestId: string;
     conflictResult?: 'clear' | 'potential_conflict';
     checkedByMembershipId?: string;
     at?: Date;
@@ -23,7 +38,7 @@ export async function appendAudit(
       targetType: event.targetType,
       targetId: event.targetId,
       metadata: {
-        ...(event.requestId ? { requestId: event.requestId } : {}),
+        requestId: event.requestId,
         ...(event.conflictResult ? { conflictResult: event.conflictResult } : {}),
         ...(event.checkedByMembershipId ? { checkedByMembershipId: event.checkedByMembershipId } : {}),
       },

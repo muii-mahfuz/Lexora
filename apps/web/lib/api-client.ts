@@ -97,14 +97,22 @@ export async function requestJson<T>(
   url: string,
   options: RequestInit = {},
 ): Promise<T> {
-  const response = await fetch(url, {
-    ...options,
-    credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(options.headers ?? {}),
-    },
-  });
+  let response: Response;
+  try {
+    const headers = new Headers(options.headers);
+    if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+    response = await fetch(url, {
+      ...options,
+      credentials: 'include',
+      headers,
+    });
+  } catch {
+    throw new ApiClientError({
+      status: 0,
+      code: 'NETWORK_ERROR',
+      message: 'Unable to reach the server. Check your connection and try again.',
+    });
+  }
 
   if (!response.ok) {
     let payload: unknown = null;

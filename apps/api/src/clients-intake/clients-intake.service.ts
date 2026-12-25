@@ -353,6 +353,7 @@ export class ClientsIntakeService {
     actorMembershipId: string,
     intakeRequestId: string,
     input: RecordConflictResultInput,
+    requestId: string,
     now: Date = new Date(),
   ) {
     return this.prisma.$transaction(async (tx) => {
@@ -418,6 +419,7 @@ export class ClientsIntakeService {
         action: 'intake.conflict_result_recorded',
         targetType: 'intake_request',
         targetId: intakeRequestId,
+        requestId,
         conflictResult: input.result,
         checkedByMembershipId: actorMembershipId,
         at: now,

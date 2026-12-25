@@ -12,6 +12,8 @@ export type ConflictResult = 'clear' | 'potential_conflict';
 
 export type BadgeTone = 'success' | 'info' | 'warning' | 'danger' | 'neutral';
 
+export { getUserErrorMessage } from '../../lib/api-client';
+
 export interface StatusBadge {
   label: string;
   tone: BadgeTone;
@@ -127,24 +129,5 @@ export function validateConflictResultForm(
   return errors;
 }
 
-export function getUserErrorMessage(
-  status: number | undefined,
-  fallbackMessage?: string,
-): string {
-  if (status === 401) {
-    return 'Your session has expired or you are not signed in. Please sign in and try again.';
-  }
-  if (status === 403) {
-    return 'You do not have permission to access this firm or perform this action.';
-  }
-  if (status === 404) {
-    return fallbackMessage || 'The requested record could not be found.';
-  }
-  if (status === 409) {
-    return (
-      fallbackMessage ||
-      'This record changed state before your action completed. Refresh and try again.'
-    );
-  }
-  return fallbackMessage || 'Something went wrong. Please try again.';
-}
+
+

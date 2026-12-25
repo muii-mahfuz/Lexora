@@ -247,6 +247,7 @@ describeWithDb('M3 PostgreSQL integration & concurrency', () => {
         result: 'potential_conflict',
         notes: 'Matched existing Firm A client Rahman & Co.',
       },
+      'test-conflict-result-request',
     );
     expect(recordRes.ok).toBe(true);
     if (!recordRes.ok) return;
@@ -262,3 +263,4 @@ describeWithDb('M3 PostgreSQL integration & concurrency', () => {
     expect(audit).not.toBeNull();
   });
 });
+

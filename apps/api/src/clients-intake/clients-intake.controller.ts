@@ -238,6 +238,7 @@ export class ClientsIntakeController {
       actor.membershipId,
       id,
       parsed.value,
+      requestId,
     );
     if (!result.ok) {
       throwForServiceError(result.code, result.message, requestId);
@@ -245,3 +246,4 @@ export class ClientsIntakeController {
     return result.data;
   }
 }
+
