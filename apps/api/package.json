@@ -8,7 +8,8 @@
     "typecheck": "prisma generate --schema=prisma/schema.prisma && tsc -p tsconfig.json --noEmit",
     "test": "jest",
     "db:migrate": "node --env-file=../../.env node_modules/prisma/build/index.js migrate deploy",
-    "db:seed": "node --env-file=../../.env --experimental-strip-types prisma/seed.ts"
+    "db:seed": "node --env-file=../../.env --experimental-strip-types prisma/seed.ts",
+    "invitation:approve-operator": "node --env-file=../../.env --experimental-strip-types scripts/approve-invitation.ts"
   },
   "jest": {
     "testEnvironment": "node",

@@ -44,12 +44,16 @@ Local checks include lint, typecheck, tests, build, whitespace and diff review. 
 
 The numbers below refer to the derived rows above. Both branches start from the original password work. Each has its own later commits. See [integration blockers and demo checks](INTEGRATION-BLOCKERS.md) for outstanding decisions. No branch was merged or independently approved by this session.
 
-| Branch | Locally verified, pending CI and review | Partial | Blocked before implementation |
+| Branch | Current status | Partial | Still out of scope |
 |---|---|---|---|
-| m1/login-firm-setup | 1.1, 1.2 | 1.3–5, 1.8–10 | 1.6 proposal only, 1.7, 1.11 |
-| m2/invitations-access | 2.1 | 2.2–13 | None additional |
+| m1/login-firm-context | PR #5 merged; 1.3–1.10 CI green | — | 1.11 operator firm bootstrap |
+| m2/invitations-access-flow | 2.1–2.13 implemented; PR #6 CI green, awaiting merge | — | Production email provider and real browser/database rehearsal |
 
 The final isolated checks passed 59 API and 2 web tests on Member 1, and 94 API and 2 web tests on Member 2. A WSL copy verified against the combined working source passed lint, typecheck, 140 API tests, 4 web tests and build. Git whitespace checks passed. The web tests exercise feature functions, without rendering screens. Node reported module detection warnings for the TypeScript web imports. Production integration, browser tests, CI and independent review are outstanding.
+
+### Live integration update — 2026-12-25
+
+PR #5 (`m1/login-firm-context`) is merged into `integration/30-percent`; GitHub CI passed install, lint, typecheck, tests and build. PR #6 (`m2/invitations-access-flow`) is based directly on that merged integration commit. Its server-backed invitation, acceptance, approval, member-management, audit and firm access flows are implemented; the current M2 head also passes GitHub CI install, lint, typecheck, tests and build. The local invitation inbox is an in-memory demo sink and a production email provider remains out of scope.
 
 ### Member 1 continuation — login and firm context
 

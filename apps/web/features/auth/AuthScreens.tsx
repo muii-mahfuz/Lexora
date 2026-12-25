@@ -174,6 +174,13 @@ export function FirmLandingScreen({ organizationId }: { organizationId: string }
             </div>
           </Card>
         )}
+        {firm && (firm.role === 'organization_admin' || firm.role === 'managing_partner') && (
+          <Card title="Firm administration">
+            <div className={styles.workspaceLinks}>
+              <Link className={styles.firmLink} href={`/orgs/${encodeURIComponent(firm.organizationId)}/members`}>People and access</Link>
+            </div>
+          </Card>
+        )}
         {firm && firm.role !== 'managing_partner' && firm.role !== 'intake_officer' && (
           <Card title="Firm access is active">
             <p>Your membership is active. The workspace screens for this role are not connected in this demo yet.</p>
