@@ -4,6 +4,7 @@ import { ClientsIntakeModule } from './clients-intake/clients-intake.module';
 import { AuthModule } from './auth/auth.module';
 import { PrismaModule } from './common/prisma/prisma.module';
 import { InvitationsModule } from './invitations/invitations.module';
+import { MattersModule } from './matters/matters.module';
 
 @Controller('health')
 export class HealthController {
@@ -14,7 +15,7 @@ export class HealthController {
 }
 
 @Module({
-  imports: [PrismaModule, AuthModule, ClientsIntakeModule, InvitationsModule],
+  imports: [PrismaModule, AuthModule, ClientsIntakeModule, InvitationsModule, MattersModule],
   controllers: [HealthController],
 })
 export class AppModule {}

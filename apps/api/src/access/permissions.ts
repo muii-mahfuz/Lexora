@@ -20,6 +20,7 @@ const defaults = {
   'intake.conflict_check': [partner, intake],
   'intake.decide': [partner],
   'matter.view_all': [partner],
+  'matter.view': [partner, lawyer],
   'matter.assign': [partner],
   'matter.approve_closure': [partner],
   'matter.work': [partner, lawyer],
@@ -66,3 +67,4 @@ export function hasDefaultPermission(
   }
   return true;
 }
+

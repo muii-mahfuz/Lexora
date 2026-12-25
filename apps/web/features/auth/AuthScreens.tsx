@@ -14,6 +14,8 @@ function firmUrl(firm: SafeAuthContext['memberships'][number]): string {
   const organizationPath = `/orgs/${encodeURIComponent(firm.organizationId)}`;
   return firm.role === 'managing_partner' || firm.role === 'intake_officer'
     ? `${organizationPath}/clients`
+    : firm.role === 'lawyer'
+      ? `${organizationPath}/matters`
     : organizationPath;
 }
 
@@ -171,6 +173,7 @@ export function FirmLandingScreen({ organizationId }: { organizationId: string }
             <div className={styles.workspaceLinks}>
               <Link className={styles.firmLink} href={`/orgs/${encodeURIComponent(firm.organizationId)}/clients`}>Clients</Link>
               <Link className={styles.firmLink} href={`/orgs/${encodeURIComponent(firm.organizationId)}/intake`}>Intake requests</Link>
+              {firm.role === 'managing_partner' && <Link className={styles.firmLink} href={`/orgs/${encodeURIComponent(firm.organizationId)}/matters`}>Matters</Link>}
             </div>
           </Card>
         )}
@@ -181,7 +184,14 @@ export function FirmLandingScreen({ organizationId }: { organizationId: string }
             </div>
           </Card>
         )}
-        {firm && firm.role !== 'managing_partner' && firm.role !== 'intake_officer' && (
+        {firm?.role === 'lawyer' && (
+          <Card title="Matter workspace">
+            <div className={styles.workspaceLinks}>
+              <Link className={styles.firmLink} href={`/orgs/${encodeURIComponent(firm.organizationId)}/matters`}>Assigned matters</Link>
+            </div>
+          </Card>
+        )}
+        {firm && firm.role !== 'managing_partner' && firm.role !== 'intake_officer' && firm.role !== 'lawyer' && (
           <Card title="Firm access is active">
             <p>Your membership is active. The workspace screens for this role are not connected in this demo yet.</p>
           </Card>
