@@ -61,6 +61,7 @@ describe('SessionService', () => {
   it('fails closed if the absolute deadline passes during the activity write', async () => {
     repository.updateLastSeen.mockImplementationOnce(async () => {
       jest.advanceTimersByTime(1);
+      return true;
     });
     await expect(service.authenticate(session.id)).resolves.toBeNull();
   });
