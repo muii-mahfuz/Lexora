@@ -8,3 +8,4 @@ export function isProfileReady(
   return fullName.trim().length > 0 && phone.trim().length > 0 &&
     (!acknowledgementRequired || acknowledged);
 }
+
