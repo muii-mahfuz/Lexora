@@ -6,5 +6,5 @@
     "noEmit": false,
     "types": ["node"]
   },
-  "include": ["prisma/seed.ts", "src/clients-intake/name-normalizer.ts"]
+  "include": ["prisma/seed.ts", "scripts/approve-invitation.ts", "src/clients-intake/name-normalizer.ts"]
 }
