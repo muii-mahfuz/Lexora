@@ -88,9 +88,9 @@ export class InvitationsController {
   }
 
   @Get('orgs/:orgId/members')
-  async members(@Param('orgId') orgId: string, @Query('state') state: string | undefined, @Req() req: unknown) {
+  async members(@Param('orgId') orgId: string, @Query('state') state: string | undefined, @Query('role') role: Role | undefined, @Req() req: unknown) {
     const context = await this.context(req, orgId);
-    try { return await this.service.members(orgId, context.actor, context.sessionIdentityId, context.requestId ?? randomUUID(), state); }
+    try { return await this.service.members(orgId, context.actor, context.sessionIdentityId, context.requestId ?? randomUUID(), state, role); }
     catch (error) { return this.failure(error, context.requestId ?? randomUUID()); }
   }
 
