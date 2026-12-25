@@ -52,6 +52,10 @@ All routes use `/api/v1`. Firm resources use `/api/v1/orgs/{orgId}`. Authenticat
 | Login | POST `/api/v1/auth/login` | 200; sets cookie, returns safe `/me`-compatible context |
 | Logout | POST `/api/v1/auth/logout` | 204; revokes current session and clears cookie |
 | Current user | GET `/api/v1/me` | 200; identity and that identity's Active firm memberships only |
+| Staff invitations | POST/GET `/api/v1/orgs/{orgId}/invitations` | 201 / 200; server-derived manager context |
+| Invitation management | POST `/api/v1/orgs/{orgId}/invitations/{id}/revoke`, `/resend`, `/decision`, `/owner`, `/role` | 204 or 200; tenant-scoped and audited |
+| Invitation acceptance | GET `/api/v1/auth/invitations/preview`, POST `/api/v1/auth/invitations/accept` | 200; link possession proves invited email, acceptance is single-use |
+| Firm members | GET `/api/v1/orgs/{orgId}/members`; POST `.../members/{id}/suspend` or `/reactivate` | 200 / 204; current Active membership required |
 | Create/list clients | POST/GET `/api/v1/orgs/{orgId}/clients` | 201 / 200 |
 | Create/list intake | POST/GET `/api/v1/orgs/{orgId}/intake-requests` | 201 / 200 |
 | Read intake | GET `/api/v1/orgs/{orgId}/intake-requests/{id}` | 200 |
@@ -125,3 +129,4 @@ Use one exported audit writer; feature services do not write `audit_log` directl
 5. Connect M3 screens to the real context and validate tenant isolation.
 6. Implement M4 decisions, Matters, assignment, list/detail, and dashboard.
 7. Run full local, database, browser, and CI checks; update the tracker and rehearse the demo.
+
