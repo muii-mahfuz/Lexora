@@ -28,6 +28,6 @@ import { SessionService } from './session.service';
     { provide: SESSION_REPOSITORY, useExisting: PrismaSessionRepository },
     { provide: REQUEST_CONTEXT_RESOLVER, useExisting: AuthRequestContextResolver },
   ],
-  exports: [AuthContextService, SessionService, REQUEST_CONTEXT_RESOLVER],
+  exports: [AuthContextService, PasswordService, SessionService, REQUEST_CONTEXT_RESOLVER],
 })
 export class AuthModule {}
