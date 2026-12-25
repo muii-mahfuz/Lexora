@@ -7,7 +7,10 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const allowedOrigins = trustedBrowserOrigins();
   app.enableCors({
-    origin: (origin, callback) => {
+    origin: (
+      origin: string | undefined,
+      callback: (error: Error | null, allowed?: boolean) => void,
+    ) => {
       callback(null, Boolean(origin && allowedOrigins.includes(origin)));
     },
     credentials: true,
