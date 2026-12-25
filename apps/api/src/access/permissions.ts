@@ -21,6 +21,7 @@ const defaults = {
   'intake.decide': [partner],
   'matter.view_all': [partner],
   'matter.view': [partner, lawyer],
+  'dashboard.view': [partner, lawyer, intake],
   'matter.assign': [partner],
   'matter.approve_closure': [partner],
   'matter.work': [partner, lawyer],
