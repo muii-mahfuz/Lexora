@@ -1,7 +1,7 @@
 import { PrismaClient, Role } from '@prisma/client';
 import * as argon2 from 'argon2';
 
-import { normalizeEnglishName } from '../src/clients-intake/name-normalizer';
+import { normalizeEnglishName } from '../src/clients-intake/name-normalizer.ts';
 
 const prisma = new PrismaClient();
 
@@ -272,3 +272,4 @@ if (require.main === module) {
       await prisma.$disconnect();
     });
 }
+
