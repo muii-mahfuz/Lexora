@@ -16,6 +16,9 @@ export type AuditAction =
   | 'membership.suspended'
   | 'membership.reactivated'
   | 'intake.conflict_result_recorded'
+  | 'client.created'
+  | 'intake.created'
+  | 'intake.conflict_check_started'
   | 'intake.accepted'
   | 'intake.rejected'
   | 'matter.lawyer_assigned';
