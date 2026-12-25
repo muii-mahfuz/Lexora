@@ -9,6 +9,8 @@ import {
   createClientsIntakeApi,
   type IntakeDetail,
 } from './api/clients-intake-api';
+import { listMembers, type FirmMember } from '../invitations/invitations-api';
+import { acceptIntake, rejectIntake, type BillingModel } from '../matters/matters-api';
 import {
   type BadgeTone,
   type ConflictResult,
@@ -57,6 +59,12 @@ export function IntakeConflictReview({
   const [actionError, setActionError] = useState<ApiClientError | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isRecording, setIsRecording] = useState(false);
+  const [lawyers, setLawyers] = useState<FirmMember[]>([]);
+  const [matterTitle, setMatterTitle] = useState('');
+  const [responsibleLawyerId, setResponsibleLawyerId] = useState('');
+  const [billingModel, setBillingModel] = useState<BillingModel>('hourly');
+  const [decisionReason, setDecisionReason] = useState('');
+  const [isDeciding, setIsDeciding] = useState(false);
 
   const loadDetail = useCallback(async () => {
     setIsLoading(true);
@@ -82,6 +90,11 @@ export function IntakeConflictReview({
   useEffect(() => {
     void loadDetail();
   }, [loadDetail]);
+
+  useEffect(() => {
+    if (detail?.state !== 'awaiting_approval') return;
+    void listMembers(orgId, 'active', 'lawyer').then(setLawyers).catch(() => setLawyers([]));
+  }, [detail?.state, orgId]);
 
   async function handleRunConflictCheck() {
     setActionError(null);
@@ -160,6 +173,42 @@ export function IntakeConflictReview({
     } finally {
       setIsRecording(false);
     }
+  }
+
+  async function handleAcceptIntake() {
+    setActionError(null);
+    if (matterTitle.trim().length < 3 || !responsibleLawyerId ||
+        (detail?.conflictResult === 'potential_conflict' && decisionReason.trim().length < 3)) {
+      setActionError(new ApiClientError({ status: 400, code: 'VALIDATION_ERROR', message: 'Enter a matter title, choose a responsible lawyer, and add a reason when accepting a potential conflict.' }));
+      return;
+    }
+    setIsDeciding(true);
+    try {
+      const matter = await acceptIntake(orgId, intakeId, {
+        title: matterTitle.trim(), responsibleLawyerId, billingModel,
+        ...(decisionReason.trim() ? { reason: decisionReason.trim() } : {}),
+      });
+      setDetail((prev) => prev ? { ...prev, state: 'accepted' } : prev);
+      setSuccessMessage(`Intake accepted. Matter ${matter.number} was created and assigned.`);
+    } catch (error) {
+      setActionError(error instanceof ApiClientError ? error : new ApiClientError({ status: 0, code: 'NETWORK_ERROR', message: 'Could not accept this intake.' }));
+    } finally { setIsDeciding(false); }
+  }
+
+  async function handleRejectIntake() {
+    setActionError(null);
+    if (decisionReason.trim().length < 3) {
+      setActionError(new ApiClientError({ status: 400, code: 'VALIDATION_ERROR', message: 'Enter a rejection reason with at least three characters.' }));
+      return;
+    }
+    setIsDeciding(true);
+    try {
+      await rejectIntake(orgId, intakeId, decisionReason.trim());
+      setDetail((prev) => prev ? { ...prev, state: 'rejected' } : prev);
+      setSuccessMessage('Intake rejected. The decision was recorded.');
+    } catch (error) {
+      setActionError(error instanceof ApiClientError ? error : new ApiClientError({ status: 0, code: 'NETWORK_ERROR', message: 'Could not reject this intake.' }));
+    } finally { setIsDeciding(false); }
   }
 
   const canRunCheck =
@@ -420,9 +469,45 @@ export function IntakeConflictReview({
                 </p>
               )}
             </section>
+
+            {detail.state === 'awaiting_approval' && (
+              <section className={styles.card} aria-labelledby="intake-decision-heading">
+                <h2 id="intake-decision-heading" className={styles.cardTitle}>Managing Partner decision</h2>
+                <p>Accepting creates a numbered Matter and assigns its responsible lawyer in one transaction.</p>
+                <div className={styles.fieldGrid}>
+                  <div className={styles.field}>
+                    <label className={styles.label} htmlFor="matter-title">Matter title</label>
+                    <input id="matter-title" className={styles.input} value={matterTitle} onChange={(event) => setMatterTitle(event.target.value)} />
+                  </div>
+                  <div className={styles.field}>
+                    <label className={styles.label} htmlFor="responsible-lawyer">Responsible lawyer</label>
+                    <select id="responsible-lawyer" className={styles.select} value={responsibleLawyerId} onChange={(event) => setResponsibleLawyerId(event.target.value)}>
+                      <option value="">Choose an active lawyer</option>
+                      {lawyers.map((lawyer) => <option key={lawyer.id} value={lawyer.id}>{lawyer.identity?.fullName ?? lawyer.email}</option>)}
+                    </select>
+                    {lawyers.length === 0 && <p className={styles.helperText}>Active lawyers load for Managing Partners who can decide this request.</p>}
+                  </div>
+                  <div className={styles.field}>
+                    <label className={styles.label} htmlFor="billing-model">Billing model</label>
+                    <select id="billing-model" className={styles.select} value={billingModel} onChange={(event) => setBillingModel(event.target.value as BillingModel)}>
+                      <option value="hourly">Hourly</option><option value="fixed_fee">Fixed fee</option><option value="retainer_based">Retainer based</option><option value="expense_based">Expense based</option>
+                    </select>
+                  </div>
+                  <div className={styles.field}>
+                    <label className={styles.label} htmlFor="decision-reason">Decision reason</label>
+                    <textarea id="decision-reason" className={styles.textarea} value={decisionReason} onChange={(event) => setDecisionReason(event.target.value)} placeholder={detail.conflictResult === 'potential_conflict' ? 'Required to accept a potential conflict.' : 'Required when rejecting the intake.'} />
+                  </div>
+                </div>
+                <div className={styles.actions}>
+                  <button type="button" className={styles.buttonPrimary} disabled={isDeciding || !responsibleLawyerId || lawyers.length === 0} onClick={() => void handleAcceptIntake()}>{isDeciding ? 'Saving…' : 'Accept and create Matter'}</button>
+                  <button type="button" className={styles.buttonSecondary} disabled={isDeciding || decisionReason.trim().length < 3} onClick={() => void handleRejectIntake()}>Reject intake</button>
+                </div>
+              </section>
+            )}
           </>
         )}
       </div>
     </main>
   );
 }
+
