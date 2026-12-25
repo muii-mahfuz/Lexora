@@ -25,7 +25,7 @@ import {
   validateRecordConflictResultInput,
 } from './clients-intake.dto';
 import { ClientsIntakeService, ServiceErrorCode } from './clients-intake.service';
-import type { IntakeState } from './intake-state';
+import { isIntakeState, type IntakeState } from './intake-state';
 
 export interface RequestAuthContext {
   sessionIdentityId: string | null;
@@ -108,14 +108,19 @@ export class ClientsIntakeController {
     @Body() body: unknown,
     @Req() req: unknown,
   ) {
-    const { requestId } = await this.authorize(req, orgId, 'client.manage');
+    const { actor, requestId } = await this.authorize(req, orgId, 'client.manage');
     const parsed = validateCreateClientInput(body);
     if (!parsed.ok) {
       throw new BadRequestException(
         makeApiError('VALIDATION_ERROR', 'Invalid client payload', requestId, parsed.fields),
       );
     }
-    const result = await this.service.createClient(orgId, parsed.value);
+    const result = await this.service.createClient(
+      orgId,
+      parsed.value,
+      actor.identityId,
+      requestId,
+    );
     return result.data;
   }
 
@@ -162,6 +167,8 @@ export class ClientsIntakeController {
       orgId,
       actor.membershipId,
       parsed.value,
+      actor.identityId,
+      requestId,
     );
     if (!result.ok) {
       throwForServiceError(result.code, result.message, requestId);
@@ -175,7 +182,14 @@ export class ClientsIntakeController {
     @Query('state') state: IntakeState | undefined,
     @Req() req: unknown,
   ) {
-    await this.authorize(req, orgId, 'intake.register');
+    const { requestId } = await this.authorize(req, orgId, 'intake.register');
+    if (state !== undefined && !isIntakeState(state)) {
+      throw new BadRequestException(
+        makeApiError('VALIDATION_ERROR', 'Invalid intake state filter', requestId, {
+          state: 'Must be a valid intake state',
+        }),
+      );
+    }
     const result = await this.service.listIntakeRequests(orgId, state);
     return result.data;
   }
@@ -201,8 +215,13 @@ export class ClientsIntakeController {
     @Param('id') id: string,
     @Req() req: unknown,
   ) {
-    const { requestId } = await this.authorize(req, orgId, 'intake.conflict_check');
-    const result = await this.service.runConflictCheck(orgId, id);
+    const { actor, requestId } = await this.authorize(req, orgId, 'intake.conflict_check');
+    const result = await this.service.runConflictCheck(
+      orgId,
+      id,
+      actor.identityId,
+      requestId,
+    );
     if (!result.ok) {
       throwForServiceError(result.code, result.message, requestId);
     }

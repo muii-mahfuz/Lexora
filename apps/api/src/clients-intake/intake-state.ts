@@ -6,6 +6,19 @@ export type IntakeState =
   | 'rejected'
   | 'withdrawn';
 
+const INTAKE_STATES: ReadonlySet<string> = new Set([
+  'submitted',
+  'conflict_check',
+  'awaiting_approval',
+  'accepted',
+  'rejected',
+  'withdrawn',
+]);
+
+export function isIntakeState(value: string): value is IntakeState {
+  return INTAKE_STATES.has(value);
+}
+
 const ALLOWED_TRANSITIONS: Record<IntakeState, readonly IntakeState[]> = {
   submitted: ['conflict_check', 'withdrawn'],
   conflict_check: ['awaiting_approval', 'withdrawn'],
@@ -30,3 +43,4 @@ export function assertValidIntakeTransition(
     throw new Error(`Invalid intake state transition: ${from} -> ${to}`);
   }
 }
+

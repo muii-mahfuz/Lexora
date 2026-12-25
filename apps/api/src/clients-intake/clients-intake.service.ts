@@ -27,30 +27,46 @@ export type ServiceResult<T> =
 export class ClientsIntakeService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async createClient(organizationId: string, input: CreateClientInput) {
-    const client = await this.prisma.client.create({
-      data: {
+  async createClient(
+    organizationId: string,
+    input: CreateClientInput,
+    actorIdentityId: string | null = null,
+    requestId = 'system',
+  ) {
+    const client = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.client.create({
+        data: {
+          organizationId,
+          type: input.type,
+          name: input.name,
+          nameNormalized: normalizeEnglishName(input.name),
+          email: input.email ?? null,
+          phone: input.phone ?? null,
+          address: input.address ?? null,
+          status: 'prospective',
+        },
+        select: {
+          id: true,
+          organizationId: true,
+          type: true,
+          name: true,
+          email: true,
+          phone: true,
+          address: true,
+          status: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      });
+      await appendAudit(tx, {
         organizationId,
-        type: input.type,
-        name: input.name,
-        nameNormalized: normalizeEnglishName(input.name),
-        email: input.email ?? null,
-        phone: input.phone ?? null,
-        address: input.address ?? null,
-        status: 'prospective',
-      },
-      select: {
-        id: true,
-        organizationId: true,
-        type: true,
-        name: true,
-        email: true,
-        phone: true,
-        address: true,
-        status: true,
-        createdAt: true,
-        updatedAt: true,
-      },
+        actorId: actorIdentityId,
+        action: 'client.created',
+        targetType: 'client',
+        targetId: created.id,
+        requestId,
+      });
+      return created;
     });
     return { ok: true as const, data: client };
   }
@@ -104,22 +120,17 @@ export class ClientsIntakeService {
     organizationId: string,
     actorMembershipId: string,
     input: CreateIntakeRequestInput,
+    actorIdentityId: string | null = null,
+    requestId = 'system',
   ) {
-    // Verify client belongs to this firm before linking.
-    const client = await this.prisma.client.findFirst({
-      where: { id: input.clientId, organizationId },
-      select: { id: true },
-    });
-    if (!client) {
-      return {
-        ok: false as const,
-        code: 'CLIENT_NOT_FOUND' as const,
-        message: 'Client not found in this organization',
-      };
-    }
-
     const request = await this.prisma.$transaction(async (tx) => {
-      return tx.intakeRequest.create({
+      const client = await tx.client.findFirst({
+        where: { id: input.clientId, organizationId },
+        select: { id: true },
+      });
+      if (!client) return null;
+
+      const created = await tx.intakeRequest.create({
         data: {
           organizationId,
           clientId: input.clientId,
@@ -164,7 +175,24 @@ export class ClientsIntakeService {
           },
         },
       });
+      await appendAudit(tx, {
+        organizationId,
+        actorId: actorIdentityId,
+        action: 'intake.created',
+        targetType: 'intake_request',
+        targetId: created.id,
+        requestId,
+      });
+      return created;
     });
+
+    if (!request) {
+      return {
+        ok: false as const,
+        code: 'CLIENT_NOT_FOUND' as const,
+        message: 'Client not found in this organization',
+      };
+    }
 
     return { ok: true as const, data: request };
   }
@@ -236,6 +264,8 @@ export class ClientsIntakeService {
   async runConflictCheck(
     organizationId: string,
     intakeRequestId: string,
+    actorIdentityId: string | null = null,
+    requestId = 'system',
   ): Promise<ServiceResult<{ intakeRequestId: string; state: IntakeState; matches: ConflictMatch[] }>> {
     return this.prisma.$transaction(async (tx) => {
       const request = await tx.intakeRequest.findFirst({
@@ -325,7 +355,7 @@ export class ClientsIntakeService {
         request.state === 'submitted' &&
         canTransitionIntakeState('submitted', 'conflict_check')
       ) {
-        await tx.intakeRequest.updateMany({
+        const changed = await tx.intakeRequest.updateMany({
           where: {
             id: intakeRequestId,
             organizationId,
@@ -333,7 +363,22 @@ export class ClientsIntakeService {
           },
           data: { state: 'conflict_check' },
         });
+        if (changed.count !== 1) {
+          return {
+            ok: false as const,
+            code: 'INVALID_STATE' as const,
+            message: 'Conflict check could not start due to a concurrent state change',
+          };
+        }
         nextState = 'conflict_check';
+        await appendAudit(tx, {
+          organizationId,
+          actorId: actorIdentityId,
+          action: 'intake.conflict_check_started',
+          targetType: 'intake_request',
+          targetId: intakeRequestId,
+          requestId,
+        });
       }
 
       return {
