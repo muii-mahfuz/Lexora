@@ -47,8 +47,11 @@ export function transferInvitationOwner(orgId: string, id: string, ownerMembersh
 export function changeInvitationRole(orgId: string, id: string, role: Role) {
   return requestJson(`${firmPath(orgId)}/invitations/${encodeURIComponent(id)}/role`, { method: 'POST', body: JSON.stringify({ role }) });
 }
-export function listMembers(orgId: string, state = '') {
-  const query = state ? `?state=${encodeURIComponent(state)}` : '';
+export function listMembers(orgId: string, state = '', role?: Role) {
+  const params = new URLSearchParams();
+  if (state) params.set('state', state);
+  if (role) params.set('role', role);
+  const query = params.size ? `?${params.toString()}` : '';
   return requestJson<FirmMember[]>(`${firmPath(orgId)}/members${query}`);
 }
 export function transitionMember(orgId: string, id: string, action: 'suspend' | 'reactivate') {
