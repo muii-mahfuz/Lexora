@@ -40,3 +40,4 @@ export function matchesInvitation(
     Buffer.from(link.tokenHash, 'hex'),
   );
 }
+
