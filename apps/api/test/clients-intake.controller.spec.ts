@@ -140,7 +140,12 @@ describe('ClientsIntakeController authorization & validation', () => {
 
     const checked = await controller.runConflictCheck(FIRM_A, 'req-1', {});
     expect(checked.state).toBe('conflict_check');
-    expect(service.runConflictCheck).toHaveBeenCalledWith(FIRM_A, 'req-1');
+    expect(service.runConflictCheck).toHaveBeenCalledWith(
+      FIRM_A,
+      'req-1',
+      'id-intake',
+      'req-ok',
+    );
   });
 
   it('rejects invalid conflict result payloads with 400 validation error', async () => {
@@ -166,3 +171,4 @@ describe('ClientsIntakeController authorization & validation', () => {
     ).rejects.toThrow(BadRequestException);
   });
 });
+
