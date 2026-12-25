@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
 import { PrismaService } from '../common/prisma/prisma.service';
+import { appendAudit } from '../common/audit/audit-writer';
 import type {
   CreateClientInput,
   CreateIntakeRequestInput,
@@ -411,20 +412,15 @@ export class ClientsIntakeService {
         };
       }
 
-      // Record audit event atomically (identifiers only, no sensitive Matter content).
-      await tx.auditLog.create({
-        data: {
-          organizationId,
-          actorId: actorIdentityId,
-          action: 'intake.conflict_result_recorded',
-          targetType: 'intake_request',
-          targetId: intakeRequestId,
-          metadata: {
-            conflictResult: input.result,
-            checkedByMembershipId: actorMembershipId,
-          },
-          at: now,
-        },
+      await appendAudit(tx, {
+        organizationId,
+        actorId: actorIdentityId,
+        action: 'intake.conflict_result_recorded',
+        targetType: 'intake_request',
+        targetId: intakeRequestId,
+        conflictResult: input.result,
+        checkedByMembershipId: actorMembershipId,
+        at: now,
       });
 
       return {
@@ -443,3 +439,4 @@ export class ClientsIntakeService {
     });
   }
 }
+
