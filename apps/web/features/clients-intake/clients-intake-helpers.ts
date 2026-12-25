@@ -12,8 +12,6 @@ export type ConflictResult = 'clear' | 'potential_conflict';
 
 export type BadgeTone = 'success' | 'info' | 'warning' | 'danger' | 'neutral';
 
-export { getUserErrorMessage } from '../../lib/api-client';
-
 export interface StatusBadge {
   label: string;
   tone: BadgeTone;
