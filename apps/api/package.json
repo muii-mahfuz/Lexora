@@ -4,8 +4,8 @@
   "version": "0.0.0",
   "scripts": {
     "dev": "node --env-file=../../.env node_modules/@nestjs/cli/bin/nest.js start --watch -p tsconfig.build.json",
-    "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "prisma generate --schema=prisma/schema.prisma && tsc -p tsconfig.build.json",
+    "typecheck": "prisma generate --schema=prisma/schema.prisma && tsc -p tsconfig.json --noEmit",
     "test": "jest",
     "db:migrate": "node --env-file=../../.env node_modules/prisma/build/index.js migrate deploy",
     "db:seed": "node --env-file=../../.env --experimental-strip-types prisma/seed.ts"
