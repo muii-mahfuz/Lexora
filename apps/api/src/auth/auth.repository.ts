@@ -1,3 +1,5 @@
+import type { AuthSession } from './session.repository';
+
 export interface AuthIdentity {
   id: string;
   email: string;
@@ -22,6 +24,14 @@ export interface AuthRepository {
   ): Promise<FailedLoginResult>;
 
   resetFailedLogins(identityId: string): Promise<void>;
+
+  completeSuccessfulLogin(
+    identityId: string,
+    passwordHash: string,
+    now: Date,
+    expiresAt: Date,
+  ): Promise<AuthSession | null>;
 }
 
 export const AUTH_REPOSITORY = Symbol('AUTH_REPOSITORY');
+

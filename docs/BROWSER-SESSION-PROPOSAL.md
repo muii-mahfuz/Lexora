@@ -1,24 +1,24 @@
-# Browser session transport proposal
+# Browser session transport
 
-Awaiting explicit team agreement. No browser transport, cookie or CSRF integration is enabled. The owner requested generic failures for wrong passwords, unknown accounts and locked accounts, including the same public status and message. Resolve the lock-specific frontend copy before release.
+Resolved for the 30% demo by ADR 0014 and repository-owner authorization on 25 December 2026. Wrong, unknown and locked credentials return the same status and message.
 
-## Proposed decisions
+## Implemented decisions
 
-- Issue a fresh opaque server-side session credential on successful login in a cookie with the __Host- prefix, Secure, HttpOnly, SameSite=Lax and Path=/, without a Domain attribute. Clear it at logout with matching scope. Keep credentials out of JSON, logs, URLs and browser storage. Reject ambiguous duplicate credentials. Server checks for revocation, idle timeout and maximum lifetime still apply.
-- Protect every browser write, including login, logout and invitation acceptance. No state-changing GET routes. SameSite is only an additional safeguard. Compare the parsed Origin exactly against configured trusted browser origins including scheme, host and effective port. Reject unexpected origins, multiple values, malformed origins and literal null. Never fall back after an explicit mismatch.
-- For missing Origin, deny by default. If the team approves a fallback, require a valid HTTPS Referer with exactly an allowed origin, or a validated CSRF token bound to the session or pre-login context. Deny when evidence is missing or ambiguous. Never log Referer query strings or CSRF tokens.
-- Configure public API and browser origins per deployment. Fail closed on missing or invalid configuration. Trust forwarding headers only from explicitly configured reverse proxies that replace incoming forwarded headers. Do not infer the allowlist from Host or X-Forwarded-Host.
-- Use local HTTPS and explicitly configured development origins to exercise the same cookie attributes. Do not silently disable Secure, broaden the domain or permit wildcard origins for local HTTP. Agree on the development proxy and certificates before wiring the browser.
+- Issue a server-side session in the host-only `__Host-lexora_session` cookie with Secure, HttpOnly, SameSite=Lax and Path=/, without Domain. Clear it at logout with matching scope. Keep credentials out of JSON, logs, URLs and browser storage. Reject duplicate cookie entries. Enforce revocation, idle timeout and the maximum lifetime on the server.
+- Protect browser writes with an exact configured Origin check. Reject missing, unexpected, duplicate, malformed and `null` origins. There is no Referer or CSRF-token fallback in this demo.
+- Configure trusted browser origins explicitly in `LEXORA_TRUSTED_BROWSER_ORIGINS`. Missing or malformed configuration fails closed. The application does not trust forwarded headers.
+- Local web runs over HTTPS at `https://localhost:3000`; Next proxies same-origin `/api/*` requests to `LEXORA_API_PROXY_TARGET`. The cookie has no `Max-Age`, so the browser drops it when its session ends. The server enforces the eight-hour idle and seven-day absolute limits.
+- Use server-generated request IDs and safe `ApiError` responses. Never return a session credential in JSON or audit metadata.
 
-## Acceptance before activation
+## Environment values
 
-Check cookie issuance and deletion over HTTPS, credential redaction, missing and duplicate cookies, all Origin failure cases, cross-site login, proxy header spoofing, any approved fallback, replay after logout and local development parity. Require team approval of cookie lifetime, browser topology, fallback choice, error mapping and test fixtures.
+```env
+LEXORA_TRUSTED_BROWSER_ORIGINS=https://localhost:3000
+LEXORA_API_PROXY_TARGET=http://localhost:4000
+```
 
-## Questions awaiting team approval
+Production sets both values for its own deployment. The web origin must be HTTPS. The API proxy target may be internal to the deployment.
 
-1. Which exact browser origins and HTTPS API hosts are trusted in each environment? Are they same-site?
-2. Which proxies terminate TLS, replace forwarding headers and may be trusted by Nest?
-3. Is the proposed host-only cookie acceptable, and should closing the browser discard it or should it persist until the server deadline?
-4. Must a missing Origin always fail, or should the server accept a validated Referer or bound CSRF token? If using tokens, how is login protected before a session exists?
-5. Which local HTTPS proxy and certificates should the team use?
-6. Which shared error codes and request ID source should cover failed authentication and CSRF rejection while keeping unknown, locked and incorrect credentials indistinguishable?
+## Verification still required
+
+Check cookie issuance and deletion over HTTPS, credential redaction, missing and duplicate cookies, origin rejection, logout replay, two-firm access isolation and local HTTPS behavior. CI and production browser checks remain pending.

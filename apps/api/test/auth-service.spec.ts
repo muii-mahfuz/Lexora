@@ -19,6 +19,8 @@ class FakeAuthRepository implements AuthRepository {
   identity: AuthIdentity | null = null;
   resetCount = 0;
 
+  constructor(private readonly sessions: FakeSessionRepository) {}
+
   async findIdentityByEmail(email: string): Promise<AuthIdentity | null> {
     if (this.identity?.email === email) {
       return this.identity;
@@ -65,6 +67,20 @@ class FakeAuthRepository implements AuthRepository {
       this.resetCount += 1;
     }
   }
+
+  async completeSuccessfulLogin(
+    identityId: string,
+    passwordHash: string,
+    now: Date,
+    expiresAt: Date,
+  ): Promise<AuthSession | null> {
+    const current = this.identity;
+    if (!current || current.id !== identityId || current.passwordHash !== passwordHash ||
+        (current.lockedUntil && current.lockedUntil > now)) return null;
+    this.identity = { ...current, failedLogins: 0, lockedUntil: null };
+    this.resetCount += 1;
+    return this.sessions.createSession(identityId, expiresAt, now);
+  }
 }
 
 class FakeSessionRepository implements SessionRepository {
@@ -95,12 +111,12 @@ class FakeSessionRepository implements SessionRepository {
     sessionId: string,
     lastSeenAt: Date,
     expiresAt: Date,
-  ): Promise<void> {
-    this.sessions = this.sessions.map((session) =>
-      session.id === sessionId
-        ? { ...session, lastSeenAt, expiresAt }
-        : session,
-    );
+  ): Promise<boolean> {
+    const updated = this.sessions.some((session) => session.id === sessionId);
+    this.sessions = this.sessions.map((session) => session.id === sessionId
+      ? { ...session, lastSeenAt, expiresAt }
+      : session);
+    return updated;
   }
 
   async revokeSession(sessionId: string, revokedAt: Date): Promise<void> {
@@ -120,8 +136,8 @@ describe('AuthService', () => {
     jest.useFakeTimers();
     jest.setSystemTime(new Date('2026-12-25T10:00:00.000Z'));
 
-    authRepository = new FakeAuthRepository();
     sessionRepository = new FakeSessionRepository();
+    authRepository = new FakeAuthRepository(sessionRepository);
     passwordService = new PasswordService();
 
     const passwordHash = await passwordService.hashPassword(
@@ -136,11 +152,7 @@ describe('AuthService', () => {
       lockedUntil: null,
     };
 
-    service = new AuthService(
-      authRepository,
-      sessionRepository,
-      passwordService,
-    );
+    service = new AuthService(authRepository, passwordService);
   });
 
   afterEach(() => {
@@ -273,3 +285,4 @@ describe('AuthService', () => {
     expect(authRepository.identity?.failedLogins).toBe(0);
   });
 });
+

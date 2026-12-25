@@ -31,7 +31,8 @@ export class SessionService {
     }
 
     // Activity must never slide the absolute deadline set at login.
-    await this.sessions.updateLastSeen(sessionId, now, session.expiresAt);
-    return new Date() < session.expiresAt ? session.identityId : null;
+    const touched = await this.sessions.updateLastSeen(sessionId, now, session.expiresAt);
+    return touched && new Date() < session.expiresAt ? session.identityId : null;
   }
 }
+

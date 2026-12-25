@@ -23,6 +23,7 @@ describe('SessionService', () => {
     jest.useFakeTimers({ now });
     jest.resetAllMocks();
     repository.findSessionById.mockResolvedValue(session);
+    repository.updateLastSeen.mockResolvedValue(true);
   });
 
   afterEach(() => {
@@ -60,7 +61,13 @@ describe('SessionService', () => {
   it('fails closed if the absolute deadline passes during the activity write', async () => {
     repository.updateLastSeen.mockImplementationOnce(async () => {
       jest.advanceTimersByTime(1);
+      return true;
     });
+    await expect(service.authenticate(session.id)).resolves.toBeNull();
+  });
+
+  it('fails closed when the conditional activity update loses a revoke race', async () => {
+    repository.updateLastSeen.mockResolvedValueOnce(false);
     await expect(service.authenticate(session.id)).resolves.toBeNull();
   });
 
@@ -87,3 +94,4 @@ describe('SessionService', () => {
     await expect(service.logout(session.id)).rejects.toThrow('Unavailable');
   });
 });
+

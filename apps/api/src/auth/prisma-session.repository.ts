@@ -45,9 +45,9 @@ export class PrismaSessionRepository implements SessionRepository {
     sessionId: string,
     lastSeenAt: Date,
     expiresAt: Date,
-  ): Promise<void> {
+  ): Promise<boolean> {
     // Conditional update prevents reviving an expired or revoked session.
-    await this.prisma.session.updateMany({
+    const updated = await this.prisma.session.updateMany({
       where: {
         id: sessionId,
         revokedAt: null,
@@ -58,6 +58,7 @@ export class PrismaSessionRepository implements SessionRepository {
         expiresAt,
       },
     });
+    return updated.count === 1;
   }
 
   async revokeSession(sessionId: string, revokedAt: Date): Promise<void> {
@@ -72,3 +73,4 @@ export class PrismaSessionRepository implements SessionRepository {
     });
   }
 }
+

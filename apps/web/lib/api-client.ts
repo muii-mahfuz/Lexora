@@ -3,10 +3,10 @@ export function getUserErrorMessage(
   fallbackMessage?: string,
 ): string {
   if (status === 401) {
-    return 'Your session has expired or you are not signed in. Please sign in and try again.';
+    return fallbackMessage || 'Your session has expired or you are not signed in. Please sign in and try again.';
   }
   if (status === 403) {
-    return 'You do not have permission to access this firm or perform this action.';
+    return fallbackMessage || 'You do not have permission to access this firm or perform this action.';
   }
   if (status === 404) {
     return fallbackMessage || 'The requested record could not be found.';

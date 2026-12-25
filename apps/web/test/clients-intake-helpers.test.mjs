@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { getUserErrorMessage } from '../lib/api-client.ts';
+
 import {
   buildOrgApiPath,
   getConflictResultBadge,
   getIntakeStateBadge,
-  getUserErrorMessage,
   validateClientForm,
   validateConflictResultForm,
   validateIntakeForm,
@@ -98,3 +99,4 @@ test('status badges match design token tones and error messages handle 401/403',
   assert.match(getUserErrorMessage(401), /sign in/i);
   assert.match(getUserErrorMessage(403), /permission/i);
 });
+

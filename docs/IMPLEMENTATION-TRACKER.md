@@ -51,6 +51,10 @@ The numbers below refer to the derived rows above. Both branches start from the 
 
 The final isolated checks passed 59 API and 2 web tests on Member 1, and 94 API and 2 web tests on Member 2. A WSL copy verified against the combined working source passed lint, typecheck, 140 API tests, 4 web tests and build. Git whitespace checks passed. The web tests exercise feature functions, without rendering screens. Node reported module detection warnings for the TypeScript web imports. Production integration, browser tests, CI and independent review are outstanding.
 
+### Member 1 continuation — login and firm context
+
+Implementation is on `m1/login-firm-context`, based on the Member 4 shared-foundation branch. Rows 1.3–1.10 now have HTTP login/logout/me endpoints, atomic successful login/session issuance, strict Origin and cookie handling, live Active-firm resolution, and sign-in/firm-selection/session-ended screens. This continuation does not implement operator bootstrap 1.11. Local typecheck and runtime checks remain pending because registry downloads for Next and Prisma failed in the current workspace.
+
 ## Initial execution log, superseded by the continuation below
 
 - 1.1 Awaiting integration. Existing setup and CI reviewed. Compose configuration validated. Docker Desktop engine unavailable, so container startup remains unverified. Existing WSL workspace passed lint, typecheck, 21 API tests, build and both Git whitespace checks. Web test script is a placeholder. No source change or push.
@@ -108,3 +112,4 @@ Each code entry passed lint, typecheck, tests, build and Git whitespace checks o
 - 2.11 Partial scoped member and assignment lists pushed and verified 278696c, 87 tests. Invited rows can lack an identity. Active Lawyer candidates must have one.
 - 2.12 Partial suspension checks pushed and verified fb08300, 94 tests. Database race and route authorization sign-off remain open.
 - 2.13 Partial invitation form readiness pushed and verified 82b19ba, 94 API and two web tests. No shared UI, HTTP calls or browser screens implemented.
+
