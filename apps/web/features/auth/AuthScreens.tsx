@@ -173,6 +173,7 @@ export function FirmLandingScreen({ organizationId }: { organizationId: string }
             <div className={styles.workspaceLinks}>
               <Link className={styles.firmLink} href={`/orgs/${encodeURIComponent(firm.organizationId)}/clients`}>Clients</Link>
               <Link className={styles.firmLink} href={`/orgs/${encodeURIComponent(firm.organizationId)}/intake`}>Intake requests</Link>
+              <Link className={styles.firmLink} href={`/orgs/${encodeURIComponent(firm.organizationId)}/dashboard`}>Dashboard</Link>
               {firm.role === 'managing_partner' && <Link className={styles.firmLink} href={`/orgs/${encodeURIComponent(firm.organizationId)}/matters`}>Matters</Link>}
             </div>
           </Card>
@@ -187,6 +188,7 @@ export function FirmLandingScreen({ organizationId }: { organizationId: string }
         {firm?.role === 'lawyer' && (
           <Card title="Matter workspace">
             <div className={styles.workspaceLinks}>
+              <Link className={styles.firmLink} href={`/orgs/${encodeURIComponent(firm.organizationId)}/dashboard`}>Dashboard</Link>
               <Link className={styles.firmLink} href={`/orgs/${encodeURIComponent(firm.organizationId)}/matters`}>Assigned matters</Link>
             </div>
           </Card>
