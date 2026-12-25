@@ -15,6 +15,7 @@ export class InvitationFlowError extends Error {
 }
 
 const activeStates = ['awaiting_approval', 'sent'] as const;
+const allRoles: readonly Role[] = ['organization_admin', 'managing_partner', 'lawyer', 'intake_officer', 'finance_officer', 'client'];
 const validStaffRoles: readonly Role[] = ['organization_admin', 'managing_partner', 'lawyer', 'intake_officer', 'finance_officer'];
 
 @Injectable()
@@ -220,11 +221,12 @@ export class InvitationsService {
     });
   }
 
-  async members(orgId: string, actorValue: Actor | null, identityId: string | null, requestId: string, state?: string): Promise<unknown[]> {
+  async members(orgId: string, actorValue: Actor | null, identityId: string | null, requestId: string, state?: string, role?: Role): Promise<unknown[]> {
     this.authorize(actorValue, identityId, orgId, 'invitation.manage', requestId);
     const allowedStates = ['invited', 'pending', 'active', 'suspended', 'deactivated'];
     if (state && !allowedStates.includes(state)) throw new InvitationFlowError('VALIDATION_ERROR', 'Unknown membership state.', 400);
-    const rows = await this.prisma.membership.findMany({ where: { organizationId: orgId, ...(state ? { state: state as never } : {}) }, orderBy: { createdAt: 'asc' }, select: { id: true, emailNormalized: true, role: true, state: true, createdAt: true, activatedAt: true, identity: { select: { id: true, fullName: true } } } });
+    if (role && !allRoles.includes(role)) throw new InvitationFlowError('VALIDATION_ERROR', 'Unknown role.', 400);
+    const rows = await this.prisma.membership.findMany({ where: { organizationId: orgId, ...(state ? { state: state as never } : {}), ...(role ? { role } : {}) }, orderBy: { createdAt: 'asc' }, select: { id: true, emailNormalized: true, role: true, state: true, createdAt: true, activatedAt: true, identity: { select: { id: true, fullName: true } } } });
     return rows.map((row) => ({ id: row.id, email: row.emailNormalized, role: row.role, state: row.state, createdAt: row.createdAt, activatedAt: row.activatedAt, identity: row.identity }));
   }
 
