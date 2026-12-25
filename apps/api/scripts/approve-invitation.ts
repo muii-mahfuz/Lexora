@@ -25,7 +25,7 @@ async function main() {
     const eligible = await tx.membership.count({ where: { organizationId: row.organizationId, state: 'active', role: { in: ['organization_admin', 'managing_partner'] }, identityId: { not: requester.identityId } } });
     if (eligible > 0) throw new Error('Operator fallback is allowed only when no other eligible firm manager exists.');
     const expiry = new Date(now.getTime() + INVITATION_LIFETIME_MS);
-    const decision = await tx.roleApproval.updateMany({ where: { id: request.id, invitationId: row.id, organizationId: row.organizationId, decision: 'requested', requesterId: { not: request.requesterId ?? '' } }, data: { decision: 'approved', byOperator: true, approverId: null, decidedAt: now, reason: 'Operator fallback: no eligible second approver.' } });
+    const decision = await tx.roleApproval.updateMany({ where: { id: request.id, invitationId: row.id, organizationId: row.organizationId, decision: 'requested', requesterId: request.requesterId }, data: { decision: 'approved', byOperator: true, approverId: null, decidedAt: now, reason: 'Operator fallback: no eligible second approver.' } });
     if (decision.count !== 1) throw new Error('Approval request changed; refresh and retry.');
     const invitation = await tx.invitation.updateMany({ where: { id: row.id, organizationId: row.organizationId, status: 'awaiting_approval', proposedRole: row.proposedRole }, data: { status: 'sent', byOperator: true, tokenHash: hashInvitationToken(token), expiresAt: expiry } });
     if (invitation.count !== 1) throw new Error('Invitation changed during operator approval.');
