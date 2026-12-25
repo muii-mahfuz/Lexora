@@ -29,6 +29,7 @@ import type { IntakeState } from './intake-state';
 
 export interface RequestAuthContext {
   sessionIdentityId: string | null;
+  sessionId?: string;
   actor: Actor | null;
   requestId?: string;
 }

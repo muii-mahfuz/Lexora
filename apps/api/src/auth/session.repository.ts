@@ -19,9 +19,10 @@ export interface SessionRepository {
     sessionId: string,
     lastSeenAt: Date,
     expiresAt: Date,
-  ): Promise<void>;
+  ): Promise<boolean>;
 
   revokeSession(sessionId: string, revokedAt: Date): Promise<void>;
 }
 
 export const SESSION_REPOSITORY = Symbol('SESSION_REPOSITORY');
+

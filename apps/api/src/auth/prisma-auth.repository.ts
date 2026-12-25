@@ -6,6 +6,7 @@ import type {
   AuthRepository,
   FailedLoginResult,
 } from './auth.repository';
+import type { AuthSession } from './session.repository';
 
 interface LockedIdentityRow {
   id: string;
@@ -92,4 +93,39 @@ export class PrismaAuthRepository implements AuthRepository {
       },
     });
   }
+
+  async completeSuccessfulLogin(
+    identityId: string,
+    passwordHash: string,
+    now: Date,
+    expiresAt: Date,
+  ): Promise<AuthSession | null> {
+    return this.prisma.$transaction(async (tx) => {
+      const rows = await tx.$queryRaw<Array<{
+        id: string;
+        password_hash: string;
+        locked_until: Date | null;
+      }>>`
+        SELECT id, password_hash, locked_until
+        FROM identity
+        WHERE id = ${identityId}::uuid
+        FOR UPDATE
+      `;
+      const current = rows[0];
+      if (!current || current.password_hash !== passwordHash ||
+          (current.locked_until && current.locked_until.getTime() > now.getTime())) {
+        return null;
+      }
+
+      await tx.identity.update({
+        where: { id: identityId },
+        data: { failedLogins: 0, lockedUntil: null },
+      });
+      return tx.session.create({
+        data: { identityId, expiresAt, lastSeenAt: now },
+        select: { id: true, identityId: true, expiresAt: true, lastSeenAt: true, revokedAt: true },
+      });
+    });
+  }
 }
+

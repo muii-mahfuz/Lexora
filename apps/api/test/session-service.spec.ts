@@ -23,6 +23,7 @@ describe('SessionService', () => {
     jest.useFakeTimers({ now });
     jest.resetAllMocks();
     repository.findSessionById.mockResolvedValue(session);
+    repository.updateLastSeen.mockResolvedValue(true);
   });
 
   afterEach(() => {
@@ -64,6 +65,11 @@ describe('SessionService', () => {
     await expect(service.authenticate(session.id)).resolves.toBeNull();
   });
 
+  it('fails closed when the conditional activity update loses a revoke race', async () => {
+    repository.updateLastSeen.mockResolvedValueOnce(false);
+    await expect(service.authenticate(session.id)).resolves.toBeNull();
+  });
+
   it('revokes only the current session and denies replay', async () => {
     const rows = new Map([
       [session.id, session],
@@ -87,3 +93,4 @@ describe('SessionService', () => {
     await expect(service.logout(session.id)).rejects.toThrow('Unavailable');
   });
 });
+

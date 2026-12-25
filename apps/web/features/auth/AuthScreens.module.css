@@ -1,0 +1,4 @@
+.authActions { display: flex; justify-content: space-between; gap: var(--space-3); }
+.firmList { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--space-3); }
+.firmList > button { justify-self: start; }
+@media (max-width: 767px) { .authActions { flex-direction: column-reverse; } .authActions button { width: 100%; } }

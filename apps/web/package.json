@@ -1,1 +1,21 @@
-{"name":"@lexora/web","private":true,"version":"0.0.0","scripts":{"dev":"next dev","build":"next build","typecheck":"next typegen && tsc --noEmit","test":"node --experimental-strip-types --test test/*.test.mjs"},"dependencies":{"next":"^16.5.1","react":"^19.3.1","react-dom":"^19.3.1"},"devDependencies":{"@types/node":"^22.20.7","@types/react":"^19.3.3","@types/react-dom":"^19.3.0"}}
+{
+  "name": "@lexora/web",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": {
+    "dev": "node --env-file=../../.env node_modules/next/dist/bin/next dev --experimental-https",
+    "build": "next build",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "node --experimental-strip-types --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0"
+  }
+}
