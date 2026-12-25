@@ -1,0 +1,487 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// =============================================================================
+// Enums (matching docs/DATA-MODEL.md)
+// =============================================================================
+
+enum Role {
+  organization_admin
+  managing_partner
+  lawyer
+  intake_officer
+  finance_officer
+  client
+}
+
+enum MembershipState {
+  invited
+  pending
+  active
+  suspended
+  deactivated
+}
+
+enum InvitationStatus {
+  awaiting_approval
+  sent
+  accepted
+  rejected
+  expired
+  revoked
+  replaced
+}
+
+enum RoleApprovalDecision {
+  requested
+  approved
+  rejected
+  voided
+  cancelled
+}
+
+enum AuthTokenPurpose {
+  verify
+  reset
+  email_change
+  intake_verify
+}
+
+enum ClientType {
+  person
+  company
+}
+
+enum ClientStatus {
+  prospective
+  active
+}
+
+enum IntakeSource {
+  public_form
+  portal
+  staff
+}
+
+enum IntakeState {
+  submitted
+  conflict_check
+  awaiting_approval
+  accepted
+  rejected
+  withdrawn
+}
+
+enum ConflictResult {
+  clear
+  potential_conflict
+}
+
+enum PartyKind {
+  client
+  opposing
+  related
+}
+
+enum MatterState {
+  open
+  on_hold
+  closed
+}
+
+enum BillingModel {
+  hourly
+  fixed_fee
+  retainer_based
+  expense_based
+}
+
+// =============================================================================
+// Global Tables (no organization_id)
+// =============================================================================
+
+model Identity {
+  id              String    @id @default(uuid()) @db.Uuid
+  email           String    @unique
+  passwordHash    String    @map("password_hash")
+  fullName        String    @map("full_name")
+  phone           String
+  emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz(3)
+  pendingEmail    String?   @map("pending_email")
+  failedLogins    Int       @default(0) @map("failed_logins")
+  lockedUntil     DateTime? @map("locked_until") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  authTokens  AuthToken[]
+  sessions    Session[]
+  memberships Membership[]
+  auditLogs   AuditLog[]   @relation("AuditActor")
+
+  @@map("identity")
+}
+
+model AuthToken {
+  id              String           @id @default(uuid()) @db.Uuid
+  identityId      String?          @map("identity_id") @db.Uuid
+  intakeRequestId String?          @map("intake_request_id") @db.Uuid
+  purpose         AuthTokenPurpose
+  tokenHash       String           @unique @map("token_hash")
+  expiresAt       DateTime         @map("expires_at") @db.Timestamptz(3)
+  usedAt          DateTime?        @map("used_at") @db.Timestamptz(3)
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  identity      Identity?      @relation(fields: [identityId], references: [id], onDelete: Restrict)
+  intakeRequest IntakeRequest? @relation(fields: [intakeRequestId], references: [id], onDelete: Restrict)
+
+  @@index([identityId, purpose])
+  @@index([intakeRequestId, purpose])
+  @@map("auth_token")
+}
+
+model Session {
+  id         String    @id @default(uuid()) @db.Uuid
+  identityId String    @map("identity_id") @db.Uuid
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  lastSeenAt DateTime  @map("last_seen_at") @db.Timestamptz(3)
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  identity Identity @relation(fields: [identityId], references: [id], onDelete: Restrict)
+
+  @@index([identityId])
+  @@index([expiresAt])
+  @@map("session")
+}
+
+model Organization {
+  id                   String   @id @default(uuid()) @db.Uuid
+  name                 String
+  currency             String   @default("BDT")
+  timeEntryEnabled     Boolean  @default(false) @map("time_entry_enabled")
+  timeApprovalRequired Boolean  @default(false) @map("time_approval_required")
+  retentionYears       Int?     @map("retention_years")
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  memberships     Membership[]
+  invitations     Invitation[]
+  roleApprovals   RoleApproval[]
+  clients         Client[]
+  clientContacts  ClientContact[]
+  intakeRequests  IntakeRequest[]
+  parties         Party[]
+  matters         Matter[]
+  matterMembers   MatterMember[]
+  matterSequences MatterSequence[]
+  auditLogs       AuditLog[]
+
+  @@map("organization")
+}
+
+// =============================================================================
+// Identity & Access (tenant-scoped)
+// =============================================================================
+
+model Membership {
+  id              String          @id @default(uuid()) @db.Uuid
+  organizationId  String          @map("organization_id") @db.Uuid
+  identityId      String?         @map("identity_id") @db.Uuid
+  emailNormalized String          @map("email_normalized")
+  role            Role
+  state           MembershipState
+  activatedAt     DateTime?       @map("activated_at") @db.Timestamptz(3)
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  identity     Identity?    @relation(fields: [identityId], references: [id], onDelete: Restrict)
+
+  invitationsForMembership Invitation[]    @relation("InvitationMembership")
+  invitationsSent          Invitation[]    @relation("InvitationInviter")
+  invitationsOwned         Invitation[]    @relation("InvitationOwner")
+  roleApprovalsTarget      RoleApproval[]  @relation("RoleApprovalMembership")
+  roleApprovalsRequested   RoleApproval[]  @relation("RoleApprovalRequester")
+  roleApprovalsApproved    RoleApproval[]  @relation("RoleApprovalApprover")
+  clientContacts           ClientContact[]
+  intakesSubmitted         IntakeRequest[] @relation("IntakeSubmittedBy")
+  intakesChecked           IntakeRequest[] @relation("IntakeCheckedBy")
+  intakesDecided           IntakeRequest[] @relation("IntakeDecidedBy")
+  mattersResponsible       Matter[]        @relation("MatterResponsibleLawyer")
+  matterMemberships        MatterMember[]
+
+  @@unique([id, organizationId])
+  @@unique([organizationId, emailNormalized])
+  @@index([organizationId, role, state])
+  @@index([identityId, organizationId])
+  @@map("membership")
+}
+
+model Invitation {
+  id              String           @id @default(uuid()) @db.Uuid
+  organizationId  String           @map("organization_id") @db.Uuid
+  membershipId    String           @map("membership_id") @db.Uuid
+  emailNormalized String           @map("email_normalized")
+  proposedRole    Role             @map("proposed_role")
+  clientId        String?          @map("client_id") @db.Uuid
+  matterId        String?          @map("matter_id") @db.Uuid
+  tokenHash       String?          @unique @map("token_hash")
+  expiresAt       DateTime?        @map("expires_at") @db.Timestamptz(3)
+  status          InvitationStatus
+  inviterId       String?          @map("inviter_id") @db.Uuid
+  ownerId         String?          @map("owner_id") @db.Uuid
+  byOperator      Boolean          @default(false) @map("by_operator")
+  roleAckRequired Boolean          @default(false) @map("role_ack_required")
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  membership   Membership   @relation("InvitationMembership", fields: [membershipId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  inviter      Membership?  @relation("InvitationInviter", fields: [inviterId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  owner        Membership?  @relation("InvitationOwner", fields: [ownerId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  client       Client?      @relation(fields: [clientId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  matter       Matter?      @relation(fields: [matterId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  roleApprovals RoleApproval[]
+
+  @@unique([id, organizationId])
+  @@index([organizationId, emailNormalized, status])
+  @@index([organizationId, membershipId])
+  @@map("invitation")
+}
+
+model RoleApproval {
+  id             String               @id @default(uuid()) @db.Uuid
+  organizationId String               @map("organization_id") @db.Uuid
+  membershipId   String               @map("membership_id") @db.Uuid
+  invitationId   String?              @map("invitation_id") @db.Uuid
+  role           Role
+  requesterId    String?              @map("requester_id") @db.Uuid
+  approverId     String?              @map("approver_id") @db.Uuid
+  byOperator     Boolean              @default(false) @map("by_operator")
+  decision       RoleApprovalDecision
+  reason         String?
+  decidedAt      DateTime?            @map("decided_at") @db.Timestamptz(3)
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  membership   Membership   @relation("RoleApprovalMembership", fields: [membershipId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  invitation   Invitation?  @relation(fields: [invitationId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  requester    Membership?  @relation("RoleApprovalRequester", fields: [requesterId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  approver     Membership?  @relation("RoleApprovalApprover", fields: [approverId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@unique([id, organizationId])
+  @@index([organizationId, membershipId, decision])
+  @@index([organizationId, invitationId])
+  @@map("role_approval")
+}
+
+// =============================================================================
+// Clients & Intake (tenant-scoped) — Member 3
+// =============================================================================
+
+model Client {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  type           ClientType
+  name           String
+  nameNormalized String       @map("name_normalized")
+  email          String?
+  phone          String?
+  address        String?
+  status         ClientStatus @default(prospective)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  contacts       ClientContact[]
+  intakeRequests IntakeRequest[]
+  matters        Matter[]
+  invitations    Invitation[]
+
+  @@unique([id, organizationId])
+  @@index([organizationId, nameNormalized])
+  @@index([organizationId, status])
+  @@map("client")
+}
+
+model ClientContact {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  clientId       String   @map("client_id") @db.Uuid
+  membershipId   String   @map("membership_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  client       Client       @relation(fields: [clientId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  membership   Membership   @relation(fields: [membershipId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@unique([id, organizationId])
+  @@unique([organizationId, clientId, membershipId])
+  @@map("client_contact")
+}
+
+model IntakeRequest {
+  id              String          @id @default(uuid()) @db.Uuid
+  organizationId  String          @map("organization_id") @db.Uuid
+  clientId        String?         @map("client_id") @db.Uuid
+  applicantName   String          @map("applicant_name")
+  applicantEmail  String          @map("applicant_email")
+  applicantPhone  String?         @map("applicant_phone")
+  summary         String
+  source          IntakeSource
+  emailVerifiedAt DateTime?       @map("email_verified_at") @db.Timestamptz(3)
+  state           IntakeState     @default(submitted)
+  submittedById   String?         @map("submitted_by") @db.Uuid
+  conflictResult  ConflictResult? @map("conflict_result")
+  conflictNotes   String?         @map("conflict_notes")
+  checkedById     String?         @map("checked_by") @db.Uuid
+  checkedAt       DateTime?       @map("checked_at") @db.Timestamptz(3)
+  decidedById     String?         @map("decided_by") @db.Uuid
+  decidedAt       DateTime?       @map("decided_at") @db.Timestamptz(3)
+  decisionReason  String?         @map("decision_reason")
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  client       Client?      @relation(fields: [clientId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  submittedBy  Membership?  @relation("IntakeSubmittedBy", fields: [submittedById, organizationId], references: [id, organizationId], onDelete: Restrict)
+  checkedBy    Membership?  @relation("IntakeCheckedBy", fields: [checkedById, organizationId], references: [id, organizationId], onDelete: Restrict)
+  decidedBy    Membership?  @relation("IntakeDecidedBy", fields: [decidedById, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  parties    Party[]
+  matter     Matter?
+  authTokens AuthToken[]
+
+  @@unique([id, organizationId])
+  @@index([organizationId, state])
+  @@index([organizationId, clientId])
+  @@map("intake_request")
+}
+
+model Party {
+  id              String    @id @default(uuid()) @db.Uuid
+  organizationId  String    @map("organization_id") @db.Uuid
+  intakeRequestId String?   @map("intake_request_id") @db.Uuid
+  matterId        String?   @map("matter_id") @db.Uuid
+  name            String
+  nameNormalized  String    @map("name_normalized")
+  kind            PartyKind
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization  Organization   @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  intakeRequest IntakeRequest? @relation(fields: [intakeRequestId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  matter        Matter?        @relation(fields: [matterId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@unique([id, organizationId])
+  @@index([organizationId, nameNormalized])
+  @@index([organizationId, intakeRequestId])
+  @@index([organizationId, matterId])
+  @@map("party")
+}
+
+// =============================================================================
+// Matters (tenant-scoped) — Member 4
+// =============================================================================
+
+model Matter {
+  id                  String       @id @default(uuid()) @db.Uuid
+  organizationId      String       @map("organization_id") @db.Uuid
+  number              String
+  title               String
+  clientId            String       @map("client_id") @db.Uuid
+  intakeRequestId     String       @unique @map("intake_request_id") @db.Uuid
+  responsibleLawyerId String       @map("responsible_lawyer_id") @db.Uuid
+  state               MatterState  @default(open)
+  billingModel        BillingModel @map("billing_model")
+  hourlyRate          Decimal?     @map("hourly_rate") @db.Decimal(14, 2)
+  fixedFee            Decimal?     @map("fixed_fee") @db.Decimal(14, 2)
+  closureRequestedBy  String?      @map("closure_requested_by") @db.Uuid
+  closureRequestedAt  DateTime?    @map("closure_requested_at") @db.Timestamptz(3)
+  closureReason       String?      @map("closure_reason")
+  closureApprovedBy   String?      @map("closure_approved_by") @db.Uuid
+  closedAt            DateTime?    @map("closed_at") @db.Timestamptz(3)
+  archivedAt          DateTime?    @map("archived_at") @db.Timestamptz(3)
+  createdAt           DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization      Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  client            Client        @relation(fields: [clientId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  intakeRequest     IntakeRequest @relation(fields: [intakeRequestId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  responsibleLawyer Membership    @relation("MatterResponsibleLawyer", fields: [responsibleLawyerId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  members     MatterMember[]
+  parties     Party[]
+  invitations Invitation[]
+
+  @@unique([id, organizationId])
+  @@unique([intakeRequestId, organizationId])
+  @@unique([organizationId, number])
+  @@index([organizationId, state])
+  @@index([organizationId, responsibleLawyerId])
+  @@map("matter")
+}
+
+model MatterMember {
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  matterId       String    @map("matter_id") @db.Uuid
+  membershipId   String    @map("membership_id") @db.Uuid
+  removedAt      DateTime? @map("removed_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  matter       Matter       @relation(fields: [matterId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  membership   Membership   @relation(fields: [membershipId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@unique([id, organizationId])
+  @@unique([organizationId, matterId, membershipId])
+  @@index([organizationId, membershipId])
+  @@map("matter_member")
+}
+
+model MatterSequence {
+  organizationId String   @map("organization_id") @db.Uuid
+  year           Int
+  lastValue      Int      @default(0) @map("last_value")
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@id([organizationId, year])
+  @@map("matter_sequence")
+}
+
+// =============================================================================
+// Audit Log (insert-only enforced by DB trigger in migration)
+// =============================================================================
+
+model AuditLog {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String?  @map("organization_id") @db.Uuid
+  actorId        String?  @map("actor_id") @db.Uuid
+  action         String
+  targetType     String   @map("target_type")
+  targetId       String   @map("target_id")
+  metadata       Json     @default("{}")
+  at             DateTime @default(now()) @db.Timestamptz(3)
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  actor        Identity?     @relation("AuditActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, at])
+  @@index([targetType, targetId])
+  @@map("audit_log")
+}
