@@ -260,5 +260,77 @@ describeWithDb('M3 PostgreSQL integration & concurrency', () => {
       },
     });
     expect(audit).not.toBeNull();
+
+    // Recording a conflict result a second time must be rejected.
+    const repeatRes = await intakeService.recordConflictResult(
+      firmA,
+      idIntakeA,
+      memIntakeA,
+      intakeRes.data.id,
+      {
+        result: 'clear',
+        notes: 'Attempted overwrite after decision queue handoff.',
+      },
+    );
+    expect(repeatRes).toEqual({
+      ok: false,
+      code: 'INVALID_STATE',
+      message: 'Cannot record conflict result when request is awaiting_approval',
+    });
+  });
+
+  it('rejects two active invitations for the same organization and email via partial unique index', async () => {
+    const email = `dup-invite-${randomUUID()}@lexora.test`;
+    const membership = await prisma.membership.create({
+      data: {
+        organizationId: firmA,
+        emailNormalized: email,
+        role: 'lawyer',
+        state: 'invited',
+      },
+    });
+
+    await prisma.invitation.create({
+      data: {
+        organizationId: firmA,
+        membershipId: membership.id,
+        emailNormalized: email,
+        proposedRole: 'lawyer',
+        tokenHash: `tok-1-${randomUUID()}`,
+        expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+        status: 'sent',
+      },
+    });
+
+    await expect(
+      prisma.invitation.create({
+        data: {
+          organizationId: firmA,
+          membershipId: membership.id,
+          emailNormalized: email,
+          proposedRole: 'lawyer',
+          tokenHash: `tok-2-${randomUUID()}`,
+          expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+          status: 'awaiting_approval',
+        },
+      }),
+    ).rejects.toThrow();
+  });
+
+  it('returns NOT_FOUND when reading another firm client or intake request', async () => {
+    const clientRead = await intakeService.getClientById(firmA, clientPadmaB);
+    expect(clientRead).toEqual({
+      ok: false,
+      code: 'NOT_FOUND',
+      message: 'Client not found',
+    });
+
+    const intakeB = '23000000-0000-4000-8000-000000000001';
+    const intakeRead = await intakeService.getIntakeRequestById(firmA, intakeB);
+    expect(intakeRead).toEqual({
+      ok: false,
+      code: 'NOT_FOUND',
+      message: 'Intake request not found',
+    });
   });
 });
