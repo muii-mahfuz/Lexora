@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 
 import { ApiClientError } from '../../lib/api-client';
 import { getCurrentUser, login, logout, type SafeAuthContext } from '../../lib/auth-api';
@@ -9,8 +10,11 @@ import { Button, Card, Field, Input, Notice, Page, AppShell } from '../../compon
 import { selectFirm } from './firm-selection';
 import styles from './AuthScreens.module.css';
 
-function firmUrl(organizationId: string): string {
-  return `/orgs/${encodeURIComponent(organizationId)}/clients`;
+function firmUrl(firm: SafeAuthContext['memberships'][number]): string {
+  const organizationPath = `/orgs/${encodeURIComponent(firm.organizationId)}`;
+  return firm.role === 'managing_partner' || firm.role === 'intake_officer'
+    ? `${organizationPath}/clients`
+    : organizationPath;
 }
 
 export function LoginScreen({ sessionEnded = false }: { sessionEnded?: boolean }) {
@@ -75,7 +79,8 @@ export function FirmSelectionScreen() {
       if (!active) return;
       const onlyFirmId = selectFirm(result.memberships.map((firm) => firm.organizationId));
       if (onlyFirmId) {
-        router.replace(firmUrl(onlyFirmId));
+        const firm = result.memberships.find((item) => item.organizationId === onlyFirmId);
+        if (firm) router.replace(firmUrl(firm));
         return;
       }
       setContext(result);
@@ -118,12 +123,63 @@ export function FirmSelectionScreen() {
             {context.memberships.map((firm) => (
               <Card key={firm.membershipId} title={firm.organizationName}>
                 <p>Role: {firm.role.replaceAll('_', ' ')}</p>
-                <Button onClick={() => router.push(firmUrl(firm.organizationId))}>Open firm</Button>
+                <Button onClick={() => router.push(firmUrl(firm))}>Open firm</Button>
               </Card>
             ))}
             <Button variant="secondary" onClick={signOut}>Sign out</Button>
           </div>
         )}
+      </Page>
+    </AppShell>
+  );
+}
+
+export function FirmLandingScreen({ organizationId }: { organizationId: string }) {
+  const router = useRouter();
+  const [context, setContext] = useState<SafeAuthContext | null>(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    getCurrentUser().then((result) => {
+      if (!active) return;
+      const firm = result.memberships.find((item) => item.organizationId === organizationId);
+      if (!firm) {
+        router.replace('/firms');
+        return;
+      }
+      setContext({ ...result, memberships: [firm] });
+    }).catch((reason: unknown) => {
+      if (!active) return;
+      if (reason instanceof ApiClientError && reason.status === 401) {
+        router.replace('/session-ended');
+        return;
+      }
+      setError(reason instanceof ApiClientError ? reason.message : 'Could not load the firm context.');
+    });
+    return () => { active = false; };
+  }, [organizationId, router]);
+
+  const firm = context?.memberships[0];
+  return (
+    <AppShell>
+      <Page title={firm?.organizationName ?? 'Firm workspace'} description={firm ? `Signed in as ${context?.identity.fullName} · ${firm.role.replaceAll('_', ' ')}` : undefined}>
+        {error && <Notice kind="error" title="Could not load firm context">{error}</Notice>}
+        {!context && !error && <Notice kind="loading">Checking your active firm membership…</Notice>}
+        {firm && (firm.role === 'managing_partner' || firm.role === 'intake_officer') && (
+          <Card title="Available workspace">
+            <div className={styles.workspaceLinks}>
+              <Link className={styles.firmLink} href={`/orgs/${encodeURIComponent(firm.organizationId)}/clients`}>Clients</Link>
+              <Link className={styles.firmLink} href={`/orgs/${encodeURIComponent(firm.organizationId)}/intake`}>Intake requests</Link>
+            </div>
+          </Card>
+        )}
+        {firm && firm.role !== 'managing_partner' && firm.role !== 'intake_officer' && (
+          <Card title="Firm access is active">
+            <p>Your membership is active. The workspace screens for this role are not connected in this demo yet.</p>
+          </Card>
+        )}
+        {context && <Button variant="secondary" onClick={() => router.push('/firms')}>Switch firm</Button>}
       </Page>
     </AppShell>
   );
