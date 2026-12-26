@@ -4,6 +4,7 @@ export type AuditAction =
   | 'auth.login_succeeded'
   | 'auth.login_failed'
   | 'auth.logout'
+  | 'organization.created'
   | 'invitation.created'
   | 'invitation.approved'
   | 'invitation.rejected'

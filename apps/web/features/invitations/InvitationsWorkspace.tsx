@@ -68,7 +68,7 @@ export function InvitationsWorkspace({ orgId }: { orgId: string }) {
         <form className={styles.form} onSubmit={submitInvite}>
           <Field id="invite-email" label="Email" required><Input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} /></Field>
           <Field id="invite-role" label="Role" required><Select value={role} onChange={(event) => setRole(event.target.value as (typeof roles)[number])}>{roles.map((item) => <option key={item} value={item}>{label(item)}</option>)}</Select></Field>
-          <Button disabled={busy}>Send invitation</Button>
+          <Button type="submit" disabled={busy}>Send invitation</Button>
         </form>
       </Card>
       <Card title="Invitations" description="Resending replaces the old link and starts a new 72-hour window.">

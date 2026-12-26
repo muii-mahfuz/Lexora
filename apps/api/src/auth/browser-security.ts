@@ -3,6 +3,7 @@ export const SESSION_COOKIE_NAME = '__Host-lexora_session';
 export interface HeaderRequest {
   method?: string;
   headers?: Record<string, string | string[] | undefined>;
+  params?: Record<string, string | undefined>;
 }
 
 export function trustedBrowserOrigins(): string[] {

@@ -8,6 +8,9 @@ const prisma = new PrismaClient();
 // Fixed UUIDs so repeated seed runs are deterministic and idempotent.
 // Development/test-only data — never real client information.
 export const SEED_IDS = {
+  // Development operator. Belongs to no firm.
+  idOperator: '90000000-0000-4000-8000-000000000001',
+
   firmA: '11111111-1111-4111-8111-111111111111',
   firmB: '22222222-2222-4222-8222-222222222222',
 
@@ -75,6 +78,7 @@ async function main() {
 
   // 2. Global identities (one shared lawyer across both firms)
   const identities = [
+    { id: SEED_IDS.idOperator, email: 'operator@lexora.test', fullName: 'Demo Operator', phone: '+8801700000999' },
     { id: SEED_IDS.idAdminA, email: 'admin.a@lexora.test', fullName: 'Amina Admin', phone: '+8801700000001' },
     { id: SEED_IDS.idPartnerA, email: 'partner.a@lexora.test', fullName: 'Tariq Partner', phone: '+8801700000002' },
     { id: SEED_IDS.idIntakeA, email: 'intake.a@lexora.test', fullName: 'Nadia Intake', phone: '+8801700000003' },

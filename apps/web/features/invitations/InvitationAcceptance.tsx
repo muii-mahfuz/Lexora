@@ -36,7 +36,7 @@ export function InvitationAcceptance({ token }: { token: string }) {
         <Field id="accept-name" label="Full name" required><Input autoComplete="name" value={fullName} onChange={(event) => setFullName(event.target.value)} /></Field>
         <Field id="accept-phone" label="Phone" required><Input autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} /></Field>
         {preview.passwordRequired && <Field id="accept-password" label="Password" required hint="Use at least 12 characters."><Input type="password" autoComplete="new-password" minLength={12} value={password} onChange={(event) => setPassword(event.target.value)} /></Field>}
-        <Button disabled={busy}>{busy ? 'Accepting…' : 'Accept and activate membership'}</Button>
+        <Button type="submit" disabled={busy}>{busy ? 'Accepting…' : 'Accept and activate membership'}</Button>
       </form>
     </Card>}
     {success && <Card title="Membership activated"><p>Your {preview?.role.replaceAll('_', ' ')} membership in {preview?.organizationName} is active.</p><Link href="/login">Continue to sign in</Link></Card>}

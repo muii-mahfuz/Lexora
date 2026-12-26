@@ -46,10 +46,17 @@ The numbers below refer to the derived rows above. Both branches start from the 
 
 | Branch | Current status | Partial | Still out of scope |
 |---|---|---|---|
-| m1/login-firm-context | PR #5 merged; 1.3–1.10 CI green | — | 1.11 operator firm bootstrap |
+| m1/login-firm-context | PR #5 merged; 1.3–1.10 CI green | — | — (1.11 added 2026-12-26) |
 | m2/invitations-access-flow | 2.1–2.13 implemented; PR #6 CI green, awaiting merge | — | Production email provider and real browser/database rehearsal |
 
 The final isolated checks passed 59 API and 2 web tests on Member 1, and 94 API and 2 web tests on Member 2. A WSL copy verified against the combined working source passed lint, typecheck, 140 API tests, 4 web tests and build. Git whitespace checks passed. The web tests exercise feature functions, without rendering screens. Node reported module detection warnings for the TypeScript web imports. Production integration, browser tests, CI and independent review are outstanding.
+
+### Demo readiness fixes — 2026-12-26
+
+- 1.11 implemented. `pnpm firm:create` creates the Organization, first Admin invitation, operator approval and audit events in one transaction. Rerunning it replaces an unused first link. Outstanding: a production way to create the operator identity itself. Today only the seed creates one.
+- 1.10 Every firm screen now has a permission-based menu and Sign out. The home page links to sign in.
+- Malformed IDs return 403 or 404 instead of 500.
+- The conflict check keeps Bangla vowel signs. Run `pnpm db:renormalize-names` once on existing databases.
 
 ### Live integration update — 2026-12-25
 

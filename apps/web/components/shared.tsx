@@ -14,19 +14,31 @@ type ButtonSize = 'small' | 'medium' | 'large';
 
 export function AppShell({
   navigation,
+  navigationOpen = false,
+  onNavigationClose,
+  menuButton,
+  topbarActions,
   children,
 }: {
   navigation?: ReactNode;
+  /** Below 1024 px the navigation is a drawer. */
+  navigationOpen?: boolean;
+  onNavigationClose?: () => void;
+  menuButton?: ReactNode;
+  topbarActions?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <div className={styles.shell}>
       <a className={styles.skipLink} href="#main-content">Skip to content</a>
       <header className={styles.topbar}>
+        {menuButton}
         <a className={styles.brand} href="/" aria-label="Lexora home">Lexora</a>
+        {topbarActions && <div className={styles.topbarActions}>{topbarActions}</div>}
       </header>
       <div className={styles.shellBody}>
-        {navigation && <nav className={styles.navigation} aria-label="Main navigation">{navigation}</nav>}
+        {navigation && <nav id="firm-navigation" className={styles.navigation} data-open={navigationOpen} aria-label="Main navigation">{navigation}</nav>}
+        {navigation && navigationOpen && <div className={styles.navigationBackdrop} aria-hidden="true" onClick={onNavigationClose} />}
         <div className={styles.content}>{children}</div>
       </div>
     </div>

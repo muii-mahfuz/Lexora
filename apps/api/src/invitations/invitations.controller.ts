@@ -2,6 +2,7 @@ import { BadRequestException, Body, Controller, ForbiddenException, Get, HttpCod
 import type { ApiError, Role } from '@lexora/shared';
 import { randomUUID } from 'node:crypto';
 
+import { isUuid } from '../common/uuid';
 import { SessionService } from '../auth/session.service';
 import { readSessionCookie, hasTrustedOrigin, type HeaderRequest } from '../auth/browser-security';
 import { REQUEST_CONTEXT_RESOLVER } from '../clients-intake/clients-intake.controller';
@@ -63,7 +64,7 @@ export class InvitationsController {
     const context = await this.context(req, orgId);
     const requestId = context.requestId ?? randomUUID();
     const value = bodyRecord(body);
-    if (!value || typeof value.ownerMembershipId !== 'string') throw new BadRequestException(apiError('VALIDATION_ERROR', 'Choose an invitation owner.', requestId));
+    if (!value || !isUuid(value.ownerMembershipId)) throw new BadRequestException(apiError('VALIDATION_ERROR', 'Choose an invitation owner.', requestId));
     return this.service.transferOwner(orgId, id, value.ownerMembershipId, context.actor, context.sessionIdentityId, requestId);
   }
 

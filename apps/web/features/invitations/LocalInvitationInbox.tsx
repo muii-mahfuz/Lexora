@@ -18,7 +18,7 @@ export function LocalInvitationInbox() {
   }
   return <AppShell><Page title="Local invitation inbox" description="Development-only mail sink for the first demo. These links are not available in production.">
     {error && <Notice kind="error">{error}</Notice>}
-    <Card title="Find demo mail"><form className={styles.inboxForm} onSubmit={submit}><Field id="inbox-email" label="Invited email" required><Input type="email" value={email} onChange={(event) => setEmail(event.target.value)} /></Field><Button>Show invitations</Button></form></Card>
+    <Card title="Find demo mail"><form className={styles.inboxForm} onSubmit={submit}><Field id="inbox-email" label="Invited email" required><Input type="email" value={email} onChange={(event) => setEmail(event.target.value)} /></Field><Button type="submit">Show invitations</Button></form></Card>
     {loaded && (messages.length ? <Card title="Invitation messages">{messages.map((message) => <div className={styles.message} key={`${message.to}-${message.createdAt}`}><strong>{message.to}</strong><time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleString()}</time><a href={message.url}>Open invitation</a></div>)}</Card> : <Notice kind="empty">No local invitation was found for that email.</Notice>)}
   </Page></AppShell>;
 }
