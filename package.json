@@ -6,6 +6,7 @@
     "lint": "eslint .",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
+    "test:e2e": "pnpm --filter @lexora/web test:e2e",
     "build": "pnpm -r build",
     "db:migrate": "pnpm --filter @lexora/api db:migrate",
     "db:seed": "pnpm --filter @lexora/api db:seed",

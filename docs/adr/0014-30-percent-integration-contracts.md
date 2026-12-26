@@ -61,6 +61,7 @@ All routes use `/api/v1`. Firm resources use `/api/v1/orgs/{orgId}`. Authenticat
 | Create/list intake | POST/GET `/api/v1/orgs/{orgId}/intake-requests` | 201 / 200 |
 | Read intake | GET `/api/v1/orgs/{orgId}/intake-requests/{id}` | 200 |
 | Run conflict check | POST `/api/v1/orgs/{orgId}/intake-requests/{id}/conflict-check` | 200 |
+| Read current matches | GET `/api/v1/orgs/{orgId}/intake-requests/{id}/conflict-matches` | 200; read-only, `intake.conflict_check`, so the deciding partner sees the names |
 | Record conflict result | POST `/api/v1/orgs/{orgId}/intake-requests/{id}/conflict-result` | 200 |
 | Accept/reject intake | POST `/api/v1/orgs/{orgId}/intake-requests/{id}/accept` or `/reject` | 201 / 200 |
 | Matters | GET `/api/v1/orgs/{orgId}/matters` and `/matters/{id}` | 200 |
@@ -86,7 +87,7 @@ Use `ApiError` from `@lexora/shared` for every error body:
 - Staff intake creation requires a same-firm client ID, applicant fields, summary, and at least one party. Actor and organization come from request context.
 - State transitions are explicit: `submitted → conflict_check → awaiting_approval → accepted|rejected`; only approved withdrawal paths may enter `withdrawn`. No general status-edit endpoint.
 - Conflict search is exact after deterministic normalization: Unicode NFC, lowercase, replace ampersand with “and”, remove invisible joiners, remove punctuation/symbols but keep combining marks (Bangla vowel signs and hasanta), collapse whitespace, and trim. Search only same-firm Clients and Parties. The first demo does not transliterate between Bangla and English scripts and does not do fuzzy matching.
-- Match output contains only match name, source, and safe record reference. It excludes contact data, notes, intake summaries, and Matter content.
+- Match output contains only match name, source, and safe record reference, including the Matter number. It excludes contact data, notes, intake summaries, and Matter content.
 - An Intake Officer or Managing Partner explicitly records `clear` or `potential_conflict` with non-empty notes. This is a human decision, not an automated legal conclusion. Recording the result and its audit event is one transaction.
 
 ## 6. Managing Partner decision and Matter creation

@@ -8,7 +8,7 @@ Desktop first, because legal work compares many records. Mobile covers checking 
 |---|---|---|---|---|
 | Sidebar | Expanded | Expanded or collapsed | Drawer | Drawer |
 | Side panel | Inline 400 | Inline 320 | Overlay | Full screen |
-| Tables | All columns | Core plus optional | 4 to 5 columns | List rows |
+| Tables | All columns | All columns | All columns | List of records without `wideOnly` columns |
 | Matter tabs | All | Overflow menu | Scroll | Select |
 | Dialogs | Sized | Sized | Sized, 32 margin | Full screen, actions pinned bottom |
 | Forms | 640 column | Same | Same | Full width, 44 controls, 16 text |

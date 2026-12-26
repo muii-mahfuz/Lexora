@@ -1,0 +1,48 @@
+'use client';
+
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MotionConfig } from 'motion/react';
+import { Tooltip } from 'radix-ui';
+import { useState, type ReactNode } from 'react';
+import { Toaster } from 'sonner';
+
+import { ApiClientError } from '../lib/api-client';
+import { useTheme } from '../lib/theme';
+
+function createClient() {
+  let leaving = false;
+  const onError = (error: unknown) => {
+    if (!(error instanceof ApiClientError) || error.status !== 401 || leaving || !window.location.pathname.startsWith('/orgs/')) return;
+    leaving = true;
+    const next = window.location.pathname + window.location.search;
+    // A full load drops every cached record along with the ended session.
+    window.location.replace(`/session-ended?next=${encodeURIComponent(next)}`);
+  };
+  return new QueryClient({
+    queryCache: new QueryCache({ onError }),
+    mutationCache: new MutationCache({ onError }),
+    defaultOptions: {
+      queries: {
+        staleTime: 15_000,
+        retry: (count, error) => count < 2 && !(error instanceof ApiClientError && error.status >= 400 && error.status < 500),
+      },
+    },
+  });
+}
+
+export function Providers({ children }: { children: ReactNode }) {
+  const [client] = useState(createClient);
+  const [theme] = useTheme();
+  return (
+    <QueryClientProvider client={client}>
+      <MotionConfig reducedMotion="user" transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}>
+        <Tooltip.Provider delayDuration={300}>
+          {children}
+          <Toaster theme={theme} position="bottom-right" closeButton toastOptions={{
+            classNames: { toast: '!rounded-lg !border-line !bg-raised !text-ink !font-sans !text-sm !shadow-lift', description: '!text-muted', success: '[&_[data-icon]]:!text-primary', error: '[&_[data-icon]]:!text-red', closeButton: '!border-line !bg-raised !text-muted' },
+          }} />
+        </Tooltip.Provider>
+      </MotionConfig>
+    </QueryClientProvider>
+  );
+}

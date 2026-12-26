@@ -1,8 +1,7 @@
-import { DashboardWorkspace } from '../../../../features/dashboard/DashboardWorkspace';
+import { redirect } from 'next/navigation';
 
-export const metadata = { title: 'Firm dashboard — Lexora' };
-
+// Older links and bookmarks.
 export default async function DashboardPage({ params }: { params: Promise<{ orgId: string }> }) {
   const { orgId } = await params;
-  return <DashboardWorkspace orgId={orgId} />;
+  redirect(`/orgs/${encodeURIComponent(orgId)}`);
 }

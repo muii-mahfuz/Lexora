@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { selectFirm } from '../features/auth/firm-selection.ts';
+import { selectFirm } from '../lib/firm-selection.ts';
 
 test('skip the chooser only for one Active firm', () => {
   assert.equal(selectFirm([]), null);

@@ -58,6 +58,12 @@ The final isolated checks passed 59 API and 2 web tests on Member 1, and 94 API 
 - Malformed IDs return 403 or 404 instead of 500.
 - The conflict check keeps Bangla vowel signs. Run `pnpm db:renormalize-names` once on existing databases.
 
+### Frontend redesign — 2026-12-26
+
+- Every screen rebuilt on Tailwind and shared components, with dark mode, phone layouts, search and motion. See `docs/frontend/`.
+- New read-only endpoint for current conflict matches. No schema change.
+- Browser tests cover the demo story and accessibility, and run in CI.
+
 ### Live integration update — 2026-12-25
 
 PR #5 (`m1/login-firm-context`) is merged into `integration/30-percent`; GitHub CI passed install, lint, typecheck, tests and build. PR #6 (`m2/invitations-access-flow`) is based directly on that merged integration commit. Its server-backed invitation, acceptance, approval, member-management, audit and firm access flows are implemented; the current M2 head also passes GitHub CI install, lint, typecheck, tests and build. The local invitation inbox is an in-memory demo sink and a production email provider remains out of scope.

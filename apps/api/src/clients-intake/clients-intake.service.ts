@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 
 import { PrismaService } from '../common/prisma/prisma.service';
 import { appendAudit } from '../common/audit/audit-writer';
@@ -261,6 +262,84 @@ export class ClientsIntakeService {
     return { ok: true as const, data: request };
   }
 
+  private async findMatches(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    intakeRequestId: string,
+    request: { applicantName: string; client: { name: string } | null; parties: Array<{ name: string }> },
+  ): Promise<ConflictMatch[]> {
+    const queryNames = [
+      request.applicantName,
+      ...(request.client ? [request.client.name] : []),
+      ...request.parties.map((p) => p.name),
+    ];
+    const normalizedNames = Array.from(
+      new Set(queryNames.map(normalizeEnglishName).filter((n) => n.length > 0)),
+    );
+
+    const [clients, parties] = await Promise.all([
+      normalizedNames.length > 0
+        ? tx.client.findMany({
+            where: {
+              organizationId,
+              nameNormalized: { in: normalizedNames },
+            },
+            select: {
+              id: true,
+              organizationId: true,
+              name: true,
+              nameNormalized: true,
+            },
+          })
+        : [],
+      normalizedNames.length > 0
+        ? tx.party.findMany({
+            where: {
+              organizationId,
+              nameNormalized: { in: normalizedNames },
+              NOT: { intakeRequestId },
+            },
+            select: {
+              id: true,
+              organizationId: true,
+              name: true,
+              nameNormalized: true,
+              kind: true,
+              intakeRequestId: true,
+              matterId: true,
+              matter: { select: { number: true } },
+            },
+          })
+        : [],
+    ]);
+
+    return findSameFirmConflictMatches(
+      organizationId,
+      queryNames,
+      clients,
+      parties,
+      intakeRequestId,
+    );
+  }
+
+  /** Read-only: the names that match now, so a decision can be made with them in view. */
+  async listConflictMatches(
+    organizationId: string,
+    intakeRequestId: string,
+  ): Promise<ServiceResult<{ intakeRequestId: string; state: IntakeState; matches: ConflictMatch[] }>> {
+    return this.prisma.$transaction(async (tx) => {
+      const request = await tx.intakeRequest.findFirst({
+        where: { id: intakeRequestId, organizationId },
+        select: { state: true, applicantName: true, client: { select: { name: true } }, parties: { select: { name: true } } },
+      });
+      if (!request) {
+        return { ok: false as const, code: 'NOT_FOUND' as const, message: 'Intake request not found' };
+      }
+      const matches = await this.findMatches(tx, organizationId, intakeRequestId, request);
+      return { ok: true as const, data: { intakeRequestId, state: request.state, matches } };
+    });
+  }
+
   async runConflictCheck(
     organizationId: string,
     intakeRequestId: string,
@@ -298,57 +377,7 @@ export class ClientsIntakeService {
         };
       }
 
-      const queryNames = [
-        request.applicantName,
-        ...(request.client ? [request.client.name] : []),
-        ...request.parties.map((p) => p.name),
-      ];
-      const normalizedNames = Array.from(
-        new Set(queryNames.map(normalizeEnglishName).filter((n) => n.length > 0)),
-      );
-
-      const [clients, parties] = await Promise.all([
-        normalizedNames.length > 0
-          ? tx.client.findMany({
-              where: {
-                organizationId,
-                nameNormalized: { in: normalizedNames },
-              },
-              select: {
-                id: true,
-                organizationId: true,
-                name: true,
-                nameNormalized: true,
-              },
-            })
-          : [],
-        normalizedNames.length > 0
-          ? tx.party.findMany({
-              where: {
-                organizationId,
-                nameNormalized: { in: normalizedNames },
-                NOT: { intakeRequestId },
-              },
-              select: {
-                id: true,
-                organizationId: true,
-                name: true,
-                nameNormalized: true,
-                kind: true,
-                intakeRequestId: true,
-                matterId: true,
-              },
-            })
-          : [],
-      ]);
-
-      const matches = findSameFirmConflictMatches(
-        organizationId,
-        queryNames,
-        clients,
-        parties,
-        intakeRequestId,
-      );
+      const matches = await this.findMatches(tx, organizationId, intakeRequestId, request);
 
       let nextState = request.state;
       if (

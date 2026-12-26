@@ -1,8 +1,6 @@
-import { MattersWorkspace } from '../../../../features/matters/MattersWorkspace';
+import { MatterList } from '../../../../features/matters/matter-list';
 
-export const metadata = { title: 'Matters — Lexora' };
-
-export default async function MattersPage({ params }: { params: Promise<{ orgId: string }> }) {
-  const { orgId } = await params;
-  return <MattersWorkspace orgId={orgId} />;
+export const metadata = { title: 'Matters' };
+export default function MattersPage() {
+  return <MatterList />;
 }

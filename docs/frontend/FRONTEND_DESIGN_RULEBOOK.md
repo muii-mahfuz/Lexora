@@ -1,8 +1,8 @@
 # Lexora frontend design rulebook
 
-**The Intelligence Behind Legal Operations.** Dated 24 December 2026. Status: proposed, awaiting team approval.
+**The Intelligence Behind Legal Operations.** Dated 24 December 2026. Redesigned 26 December 2026 with the repository owner's approval.
 
-This is the entry document. It replaces the earlier one-page front-end rulebook, including its colours (green primary) and font (IBM Plex Sans).
+This is the entry document. The redesign replaced the navy sidebar, blue buttons, Inter and the card layout.
 
 ## Document map
 
@@ -45,30 +45,33 @@ This is the entry document. It replaces the earlier one-page front-end rulebook,
 
 ## Identity
 
-Calm navy frame, white working surface, muted blue for anything clickable. The signature element is the **Matter reference tab**: a small outlined tab with a heavier left edge holding `LEX-MAT-2026-001`. It appears wherever a Matter is named, so the eye learns one shape. Why: it is the one identifier every role shares.
+**A law firm's case file.** The Matter number sits on a file tab, a Matter page is an open folder, and every request visibly travels one path: Registered, Conflict check, Decision, Matter opened. When a request is accepted, the number is stamped. Everything around these stays quiet.
 
-No gradients, illustrations of gavels or scales, glass effects or decorative charts.
+White working surface, pale green sidebar, bottle green for action, Anek in both scripts. No gradients, pictures of gavels or scales, glass effects or decorative charts.
 
 ## Application shell
 
 ```text
-+----------------+---------------------------------------------+
-| Firm switcher  | Breadcrumbs        Search  + Create  🔔  ?  U |  56 px
-+----------------+---------------------------------------------+
-| Overview       | Page title                  [Primary action]|
-| Intake         | Tabs or filters                             |
-| Matters        |                                             |
-| ...            | Content                        [Side panel] |
-| Settings       |                                             |
-+----------------+---------------------------------------------+
-  248 px (64 collapsed)
++------------------+-----------------------------------------------+
+| Lexora           |                      [ Search this firm  ^K ] |
+| Firm and role  v |-----------------------------------------------|
+|                  | Intake >                                      |
+| Overview         | Page title                    [Main action]   |
+| Intake           |                                               |
+| Matters          | Content, directly on the page                 |
+| Clients          |                                               |
+| People           |                                               |
+|                  |                                               |
+| Name, account  v |                                               |
++------------------+-----------------------------------------------+
+  244 px (72 collapsed)
 ```
 
 ### Sidebar
 
-Navy, full height, scrolls on its own. Expanded 248 px, collapsed 64 px. Items are 40 px high with a 20 px icon, 12 px gap and 4 px between items. The active item has a lighter navy fill and a 3 px blue bar on the left, so it is not marked by colour alone. Collapsed items show tooltips after 300 ms. The collapse choice is remembered per browser. Width animates for 200 ms. Below 1024 px it becomes an overlay drawer.
+Top: firm switcher with name and role. Bottom: account menu with theme and sign out. Each item has an icon; collapsed items show a tooltip. The collapse choice is saved per browser. Below 1024 px the sidebar becomes a drawer.
 
-Top: firm switcher (name, role in that firm). Switching clears cached data and opens that firm's Overview. Bottom: user name, profile, settings, help link.
+The table below is the full plan. Build only sections that have a backend; do not add placeholder pages.
 
 | Item | Admin | Partner | Lawyer | Intake | Finance |
 |---|---|---|---|---|---|
@@ -86,18 +89,11 @@ This table shows default roles. Build the menu from returned permissions, never 
 
 ### Top bar
 
-| Element | Behaviour |
-|---|---|
-| Breadcrumbs | Shown two or more levels deep; last item is not a link |
-| Search | `Ctrl/⌘ K`. Matter reference and title, Client name, document name, category and tags, filtered by permission. No content search before the AI phase |
-| Create | Menu of only what the person may create. No "New matter": Matters come from accepted intake |
-| Notifications | Unread count, panel of latest items, "Mark all read"; each opens its record |
-| Help | Static guide and contact link; no support ticketing |
-| User | Profile, theme, log out |
+Search only. It opens with `Ctrl/⌘ K` and finds Matters, clients, intake requests, pages and actions the person may use. No content search before the AI phase. Notifications will sit here when they exist.
 
 ### Workspace
 
-Page padding 32 px desktop, 24 px tablet, 16 px mobile. Lists and tables use full width up to 1440 px; forms 640 px; reading text 720 px. Page header: title, one line of context, one primary action on the right, then tabs or filters. 24 px between sections.
+Page padding 40 px desktop, 24 px tablet, 16 px mobile. Content up to 1240 px wide; reading text up to 70 characters. Page header: title, one line of context, main action on the right, then tabs and search.
 
 ## Role-aware rules
 
@@ -122,18 +118,13 @@ Never place a toggle that turns a note into an update. They are separate objects
 
 | Thing | Rule |
 |---|---|
-| Spacing | 4 px grid; steps 4, 8, 12, 16, 24, 32, 48 |
-| Radius | 6 controls, 8 cards and tables, 12 dialogs, full for avatars and badges |
-| Shadow | None on cards; level 1 menus, level 2 dialogs and drawers |
-| Icons | Lucide; 16 in buttons and tables, 20 in navigation |
-| Heights | Buttons and inputs 36 desktop, 44 touch |
-| Tables | Rows 44 comfortable, 36 compact |
-| Modals | 400 confirm, 560 form, 800 preview |
-| Drawer or page | Drawer to glance or make a short edit; page for anything with its own tabs or link |
-| Card or table | Table for comparing records; card for a summary or a Kanban item. No cards inside cards |
-| Empty state | One sentence and at most one action |
-| Status | Text badge with the shared status map |
-| Timing | Motion tokens only |
+| Colour, type, radius, shadow | Tokens only, see `DESIGN_TOKENS.md` |
+| Icons | Lucide; 16 in buttons and menus, 18 in navigation |
+| Panel or page | Panel to glance or fill a short form; page for anything with its own work or link |
+| Filters and open panels | Kept in the address, so Back and shared links work |
+| Risky actions | Always confirmed, always in a menu or dialog, never a bare button in a table |
+| Empty state | Why it is empty and one next step |
+| Status and timing | One shared map, one motion table |
 
 ## Open questions
 
