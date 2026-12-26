@@ -9,7 +9,9 @@
     "test": "jest",
     "db:migrate": "node --env-file=../../.env node_modules/prisma/build/index.js migrate deploy",
     "db:seed": "prisma generate --schema=prisma/schema.prisma && tsc -p tsconfig.seed.json && node --env-file-if-exists=../../.env dist-seed/prisma/seed.js",
-    "invitation:approve-operator": "prisma generate --schema=prisma/schema.prisma && tsc -p tsconfig.seed.json && node --env-file-if-exists=../../.env dist-seed/scripts/approve-invitation.js"
+    "invitation:approve-operator": "prisma generate --schema=prisma/schema.prisma && tsc -p tsconfig.seed.json && node --env-file-if-exists=../../.env dist-seed/scripts/approve-invitation.js",
+    "firm:create": "prisma generate --schema=prisma/schema.prisma && tsc -p tsconfig.seed.json && node --env-file-if-exists=../../.env dist-seed/scripts/create-firm.js",
+    "db:renormalize-names": "prisma generate --schema=prisma/schema.prisma && tsc -p tsconfig.seed.json && node --env-file-if-exists=../../.env dist-seed/scripts/renormalize-names.js"
   },
   "jest": {
     "testEnvironment": "node",

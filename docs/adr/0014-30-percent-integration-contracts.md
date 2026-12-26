@@ -31,6 +31,7 @@ The server resolves this context for every protected request:
 - Resolve the requested `organizationId` to an Active membership for that identity on every request. The path organization is a requested scope, not proof of access.
 - Resolve role and permission from current server-side membership and permission data. Never trust a role, membership ID, or permission supplied by the browser.
 - Missing, invalid, expired, or revoked session returns 401. An authenticated identity without an Active membership or required permission returns 403.
+- A malformed firm ID returns 403 and a malformed record ID returns 404, after the session check.
 - A resource outside the requested firm returns 404 to avoid confirming that a foreign-firm resource exists. Every query and write still includes `organization_id`; this response rule does not replace tenant scoping.
 - Managing Partners have firm-wide Matter access. Organization Admin status alone grants no Matter access. Lawyers need an Active same-firm membership and assignment or an explicit applicable grant. Recheck membership and Matter scope on each request, including assignment writes.
 
@@ -51,7 +52,7 @@ All routes use `/api/v1`. Firm resources use `/api/v1/orgs/{orgId}`. Authenticat
 |---|---|---|
 | Login | POST `/api/v1/auth/login` | 200; sets cookie, returns safe `/me`-compatible context |
 | Logout | POST `/api/v1/auth/logout` | 204; revokes current session and clears cookie |
-| Current user | GET `/api/v1/me` | 200; identity and that identity's Active firm memberships only |
+| Current user | GET `/api/v1/me` | 200; identity and that identity's Active firm memberships only, each with `permissions` for building menus. The server still checks every request |
 | Staff invitations | POST/GET `/api/v1/orgs/{orgId}/invitations` | 201 / 200; server-derived manager context |
 | Invitation management | POST `/api/v1/orgs/{orgId}/invitations/{id}/revoke`, `/resend`, `/decision`, `/owner`, `/role` | 204 or 200; tenant-scoped and audited |
 | Invitation acceptance | GET `/api/v1/auth/invitations/preview`, POST `/api/v1/auth/invitations/accept` | 200; link possession proves invited email, acceptance is single-use |
@@ -84,7 +85,7 @@ Use `ApiError` from `@lexora/shared` for every error body:
 - Client is a firm-scoped business record, separate from a login identity.
 - Staff intake creation requires a same-firm client ID, applicant fields, summary, and at least one party. Actor and organization come from request context.
 - State transitions are explicit: `submitted → conflict_check → awaiting_approval → accepted|rejected`; only approved withdrawal paths may enter `withdrawn`. No general status-edit endpoint.
-- Conflict search is exact after deterministic normalization: Unicode NFC, lowercase, replace ampersand with “and”, remove punctuation/symbols, collapse whitespace, and trim. Search only same-firm Clients and Parties. The first demo does not transliterate between Bangla and English scripts and does not do fuzzy matching.
+- Conflict search is exact after deterministic normalization: Unicode NFC, lowercase, replace ampersand with “and”, remove invisible joiners, remove punctuation/symbols but keep combining marks (Bangla vowel signs and hasanta), collapse whitespace, and trim. Search only same-firm Clients and Parties. The first demo does not transliterate between Bangla and English scripts and does not do fuzzy matching.
 - Match output contains only match name, source, and safe record reference. It excludes contact data, notes, intake summaries, and Matter content.
 - An Intake Officer or Managing Partner explicitly records `clear` or `potential_conflict` with non-empty notes. This is a human decision, not an automated legal conclusion. Recording the result and its audit event is one transaction.
 
@@ -103,7 +104,7 @@ Use one exported audit writer; feature services do not write `audit_log` directl
 
 - Persist the server-resolved actor Identity ID, organization ID when applicable, action, target type and ID, UTC timestamp, request ID, and safe metadata.
 - Audit writes are append-only and are in the same transaction as the business mutation when the event describes that mutation.
-- Initial action names: `auth.login_succeeded`, `auth.login_failed`, `auth.logout`, `invitation.created`, `invitation.approved`, `invitation.rejected`, `invitation.accepted`, `membership.suspended`, `membership.reactivated`, `intake.conflict_result_recorded`, `intake.accepted`, `intake.rejected`, `matter.lawyer_assigned`.
+- Initial action names: `auth.login_succeeded`, `auth.login_failed`, `auth.logout`, `organization.created`, `invitation.created`, `invitation.approved`, `invitation.rejected`, `invitation.accepted`, `membership.suspended`, `membership.reactivated`, `intake.conflict_result_recorded`, `intake.accepted`, `intake.rejected`, `matter.lawyer_assigned`.
 - Audit metadata may include safe IDs and enum values. Never store passwords, raw session or invitation credentials, applicant summaries, conflict notes, Matter content, or contact details.
 - Login failures may have no organization or actor Identity when the identity lookup fails. Keep public authentication failure responses indistinguishable as required by the auth rules.
 
