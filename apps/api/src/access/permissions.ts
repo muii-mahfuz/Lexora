@@ -47,6 +47,11 @@ export interface MatterScope {
   responsible: boolean;
 }
 
+/** Permissions a role holds across the firm. Matter-scoped ones are checked per Matter. */
+export function firmPermissions(role: BuiltInRole): Permission[] {
+  return (Object.keys(defaults) as Permission[]).filter((permission) => hasDefaultPermission(role, permission));
+}
+
 // Role eligibility only. The guard must also check membership and resource access.
 export function hasDefaultPermission(
   role: BuiltInRole,

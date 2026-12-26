@@ -8,6 +8,7 @@ export interface SafeAuthContext {
     organizationName: string;
     membershipId: string;
     role: Role;
+    permissions: string[];
   }>;
 }
 

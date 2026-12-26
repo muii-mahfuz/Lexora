@@ -164,43 +164,40 @@ export function FirmLandingScreen({ organizationId }: { organizationId: string }
 
   const firm = context?.memberships[0];
   return (
-    <AppShell>
-      <Page title={firm?.organizationName ?? 'Firm workspace'} description={firm ? `Signed in as ${context?.identity.fullName} · ${firm.role.replaceAll('_', ' ')}` : undefined}>
-        {error && <Notice kind="error" title="Could not load firm context">{error}</Notice>}
-        {!context && !error && <Notice kind="loading">Checking your active firm membership…</Notice>}
-        {firm && (firm.role === 'managing_partner' || firm.role === 'intake_officer') && (
-          <Card title="Available workspace">
-            <div className={styles.workspaceLinks}>
-              <Link className={styles.firmLink} href={`/orgs/${encodeURIComponent(firm.organizationId)}/clients`}>Clients</Link>
-              <Link className={styles.firmLink} href={`/orgs/${encodeURIComponent(firm.organizationId)}/intake`}>Intake requests</Link>
-              <Link className={styles.firmLink} href={`/orgs/${encodeURIComponent(firm.organizationId)}/dashboard`}>Dashboard</Link>
-              {firm.role === 'managing_partner' && <Link className={styles.firmLink} href={`/orgs/${encodeURIComponent(firm.organizationId)}/matters`}>Matters</Link>}
-            </div>
-          </Card>
-        )}
-        {firm && (firm.role === 'organization_admin' || firm.role === 'managing_partner') && (
-          <Card title="Firm administration">
-            <div className={styles.workspaceLinks}>
-              <Link className={styles.firmLink} href={`/orgs/${encodeURIComponent(firm.organizationId)}/members`}>People and access</Link>
-            </div>
-          </Card>
-        )}
-        {firm?.role === 'lawyer' && (
-          <Card title="Matter workspace">
-            <div className={styles.workspaceLinks}>
-              <Link className={styles.firmLink} href={`/orgs/${encodeURIComponent(firm.organizationId)}/dashboard`}>Dashboard</Link>
-              <Link className={styles.firmLink} href={`/orgs/${encodeURIComponent(firm.organizationId)}/matters`}>Assigned matters</Link>
-            </div>
-          </Card>
-        )}
-        {firm && firm.role !== 'managing_partner' && firm.role !== 'intake_officer' && firm.role !== 'lawyer' && (
-          <Card title="Firm access is active">
-            <p>Your membership is active. The workspace screens for this role are not connected in this demo yet.</p>
-          </Card>
-        )}
-        {context && <Button variant="secondary" onClick={() => router.push('/firms')}>Switch firm</Button>}
-      </Page>
-    </AppShell>
+    <Page title={firm?.organizationName ?? 'Firm workspace'} description={firm ? `Signed in as ${context?.identity.fullName} · ${firm.role.replaceAll('_', ' ')}` : undefined}>
+      {error && <Notice kind="error" title="Could not load firm context">{error}</Notice>}
+      {!context && !error && <Notice kind="loading">Checking your active firm membership…</Notice>}
+      {firm && (firm.role === 'managing_partner' || firm.role === 'intake_officer') && (
+        <Card title="Available workspace">
+          <div className={styles.workspaceLinks}>
+            <Link className={styles.firmLink} href={`/orgs/${encodeURIComponent(firm.organizationId)}/clients`}>Clients</Link>
+            <Link className={styles.firmLink} href={`/orgs/${encodeURIComponent(firm.organizationId)}/intake`}>Intake requests</Link>
+            <Link className={styles.firmLink} href={`/orgs/${encodeURIComponent(firm.organizationId)}/dashboard`}>Dashboard</Link>
+            {firm.role === 'managing_partner' && <Link className={styles.firmLink} href={`/orgs/${encodeURIComponent(firm.organizationId)}/matters`}>Matters</Link>}
+          </div>
+        </Card>
+      )}
+      {firm && (firm.role === 'organization_admin' || firm.role === 'managing_partner') && (
+        <Card title="Firm administration">
+          <div className={styles.workspaceLinks}>
+            <Link className={styles.firmLink} href={`/orgs/${encodeURIComponent(firm.organizationId)}/members`}>People and access</Link>
+          </div>
+        </Card>
+      )}
+      {firm?.role === 'lawyer' && (
+        <Card title="Matter workspace">
+          <div className={styles.workspaceLinks}>
+            <Link className={styles.firmLink} href={`/orgs/${encodeURIComponent(firm.organizationId)}/dashboard`}>Dashboard</Link>
+            <Link className={styles.firmLink} href={`/orgs/${encodeURIComponent(firm.organizationId)}/matters`}>Assigned matters</Link>
+          </div>
+        </Card>
+      )}
+      {firm && firm.role !== 'managing_partner' && firm.role !== 'intake_officer' && firm.role !== 'lawyer' && (
+        <Card title="Firm access is active">
+          <p>Your membership is active. The workspace screens for this role are not connected in this demo yet.</p>
+        </Card>
+      )}
+    </Page>
   );
 }
 

@@ -3,12 +3,15 @@ import type { Role } from '@lexora/shared';
 
 import { PrismaService } from '../common/prisma/prisma.service';
 import type { Actor } from '../access/access-policy';
+import { firmPermissions, type Permission } from '../access/permissions';
 
 export interface ActiveFirmContext {
   organizationId: string;
   organizationName: string;
   membershipId: string;
   role: Role;
+  /** For building menus only. Every endpoint checks access again. */
+  permissions: Permission[];
 }
 
 export interface SafeAuthContext {
@@ -45,6 +48,7 @@ export class AuthContextService {
         organizationName: membership.organization.name,
         membershipId: membership.id,
         role: membership.role as Role,
+        permissions: firmPermissions(membership.role as Role),
       }))
       .sort((a, b) => a.organizationName.localeCompare(b.organizationName));
     return {
