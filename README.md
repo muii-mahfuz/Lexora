@@ -16,6 +16,8 @@ Seeded demo accounts use `LexoraDevPass1!` unless `SEED_DEV_PASSWORD` is set in 
 
 Web: https://localhost:3000. API health: http://localhost:4000/api/v1/health. Browser API calls use the Next same-origin proxy at `/api/v1`.
 
+The operator commands below work while `pnpm dev` is running, in a second terminal. They need `pnpm db:seed` to have run once. On Windows, stop `pnpm dev` before running `pnpm db:seed`, `pnpm build` or `pnpm typecheck`, because the running API locks the Prisma engine file they replace.
+
 To set up a new firm, run:
 
     pnpm firm:create "Firm name" admin@example.test
