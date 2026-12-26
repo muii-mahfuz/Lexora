@@ -1,7 +1,8 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 
 import type { RequestContextResolver, RequestAuthContext } from '../clients-intake/clients-intake.controller';
+import { isUuid } from '../common/uuid';
 import { AuthContextService } from './auth-context.service';
 import { SessionService } from './session.service';
 import { hasTrustedOrigin, readSessionCookie, type HeaderRequest } from './browser-security';
@@ -26,9 +27,14 @@ export class AuthRequestContextResolver implements RequestContextResolver {
     }
     const sessionId = readSessionCookie(req);
     const identityId = await this.sessions.authenticate(sessionId);
-    const actor = identityId
+    // A malformed firm ID cannot name a firm this person belongs to, so it is denied as 403.
+    const actor = identityId && isUuid(organizationId)
       ? await this.contexts.getActor(identityId, organizationId)
       : null;
+    const recordId = req.params?.id;
+    if (actor && recordId !== undefined && !isUuid(recordId)) {
+      throw new NotFoundException({ code: 'NOT_FOUND', message: 'Record not found.', requestId });
+    }
     return {
       sessionIdentityId: identityId,
       sessionId,
