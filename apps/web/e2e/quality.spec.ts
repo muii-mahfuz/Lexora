@@ -55,7 +55,8 @@ test('search opens from the keyboard and goes to a record', async ({ page }) => 
   await expect(page.getByRole('button', { name: 'Search this firm' })).toBeVisible();
   await page.keyboard.press('Control+k');
   await page.keyboard.type('bengal');
-  await page.getByRole('option', { name: 'Bengal Textiles Ltd.' }).last().click();
+  // The same name is also an intake request, so ask for the client.
+  await page.getByRole('group', { name: 'Clients' }).getByRole('option', { name: 'Bengal Textiles Ltd.' }).click();
   await expect(page.getByRole('dialog', { name: 'Bengal Textiles Ltd.' })).toBeVisible();
 });
 
