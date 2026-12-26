@@ -1,12 +1,6 @@
-import { IntakeWorkspace } from '../../../../features/clients-intake/IntakeWorkspace';
+import { IntakeQueue } from '../../../../features/intake/intake-queue';
 
-export const metadata = { title: 'Intake Requests — Lexora' };
-
-export default async function IntakePage({
-  params,
-}: {
-  params: Promise<{ orgId: string }>;
-}) {
-  const { orgId } = await params;
-  return <IntakeWorkspace orgId={orgId} />;
+export const metadata = { title: 'Intake' };
+export default function IntakePage() {
+  return <IntakeQueue />;
 }

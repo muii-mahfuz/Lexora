@@ -1,10 +1,6 @@
-import { FirmLandingScreen } from '../../../features/auth/AuthScreens';
+import { Overview } from '../../../features/overview/overview';
 
-export default async function FirmPage({
-  params,
-}: {
-  params: Promise<{ orgId: string }>;
-}) {
-  const { orgId } = await params;
-  return <FirmLandingScreen organizationId={orgId} />;
+export const metadata = { title: 'Overview' };
+export default function OverviewPage() {
+  return <Overview />;
 }

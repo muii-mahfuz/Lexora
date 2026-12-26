@@ -1,12 +1,7 @@
-import { IntakeConflictReview } from '../../../../../features/clients-intake/IntakeConflictReview';
+import { IntakeReview } from '../../../../../features/intake/intake-review';
 
-export const metadata = { title: 'Conflict Check Review — Lexora' };
-
-export default async function IntakeConflictReviewPage({
-  params,
-}: {
-  params: Promise<{ orgId: string; intakeId: string }>;
-}) {
-  const { orgId, intakeId } = await params;
-  return <IntakeConflictReview orgId={orgId} intakeId={intakeId} />;
+export const metadata = { title: 'Intake request' };
+export default async function IntakeReviewPage({ params }: { params: Promise<{ intakeId: string }> }) {
+  const { intakeId } = await params;
+  return <IntakeReview key={intakeId} intakeId={intakeId} />;
 }

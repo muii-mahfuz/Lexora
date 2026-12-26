@@ -6,15 +6,32 @@
     "dev": "node --env-file=../../.env node_modules/next/dist/bin/next dev --experimental-https",
     "build": "next build",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "node --experimental-strip-types --test test/*.test.mjs"
+    "test": "node --experimental-strip-types --test test/*.test.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@fontsource-variable/anek-bangla": "^5.3.1",
+    "@fontsource-variable/anek-latin": "^5.3.1",
+    "@lexora/shared": "workspace:*",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@tanstack/react-query": "^5.108.7",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "cmdk": "^1.1.1",
+    "lucide-react": "^1.90.0",
+    "motion": "^15.0.2",
     "next": "^16.5.1",
+    "postcss": "^8.5.35",
+    "radix-ui": "^1.8.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "@lexora/shared": "workspace:*"
+    "sonner": "^2.0.8",
+    "tailwind-merge": "^3.7.3",
+    "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.0",
     "@types/node": "^22.20.7",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0"
