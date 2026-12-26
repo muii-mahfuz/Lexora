@@ -28,6 +28,10 @@ function createController(context: RequestAuthContext) {
       ok: true as const,
       data: { intakeRequestId: 'req-1', state: 'conflict_check', matches: [] },
     })),
+    listConflictMatches: jest.fn(async () => ({
+      ok: true as const,
+      data: { intakeRequestId: 'req-1', state: 'awaiting_approval', matches: [] },
+    })),
     recordConflictResult: jest.fn(async () => ({
       ok: true as const,
       data: {
@@ -170,5 +174,18 @@ describe('ClientsIntakeController authorization & validation', () => {
       ),
     ).rejects.toThrow(BadRequestException);
   });
-});
 
+  it.each([['lawyer', false], ['organization_admin', false], ['managing_partner', true], ['intake_officer', true]] as const)(
+    'conflict matches for %s: allowed %s', async (role, allowed) => {
+      const { controller, service } = createController({
+        sessionIdentityId: 'person',
+        actor: { identityId: 'person', organizationId: FIRM_A, membershipId: 'member', state: 'active', role },
+        requestId: 'req-matches',
+      });
+      const call = controller.listConflictMatches(FIRM_A, 'req-1', {});
+      if (allowed) await expect(call).resolves.toMatchObject({ matches: [] });
+      else await expect(call).rejects.toThrow(ForbiddenException);
+      expect(service.listConflictMatches).toHaveBeenCalledTimes(allowed ? 1 : 0);
+    },
+  );
+});

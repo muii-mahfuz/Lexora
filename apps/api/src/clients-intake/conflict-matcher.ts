@@ -13,6 +13,7 @@ export interface ConflictMatch {
   kind?: 'client' | 'opposing' | 'related';
   referenceType: 'client' | 'intake_request' | 'matter';
   referenceId: string;
+  referenceNumber?: string;
 }
 
 export interface ClientMatchCandidate {
@@ -30,6 +31,7 @@ export interface PartyMatchCandidate {
   kind: 'client' | 'opposing' | 'related';
   intakeRequestId: string | null;
   matterId: string | null;
+  matter?: { number: string } | null;
 }
 
 /**
@@ -85,6 +87,7 @@ export function findSameFirmConflictMatches(
         kind: party.kind,
         referenceType: party.matterId ? 'matter' : 'intake_request',
         referenceId: party.matterId ?? party.intakeRequestId ?? party.id,
+        ...(party.matter ? { referenceNumber: party.matter.number } : {}),
       });
     }
   }

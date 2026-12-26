@@ -253,6 +253,14 @@ describeWithDb('M3 PostgreSQL integration & concurrency', () => {
     if (!recordRes.ok) return;
     expect(recordRes.data.state).toBe('awaiting_approval');
 
+    // The deciding partner still sees the same matches, without changing the request.
+    const later = await intakeService.listConflictMatches(firmA, intakeRes.data.id);
+    expect(later.ok).toBe(true);
+    if (!later.ok) return;
+    expect(later.data.state).toBe('awaiting_approval');
+    expect(later.data.matches.map((m) => m.id).sort()).toEqual(checkRes.data.matches.map((m) => m.id).sort());
+    expect(await intakeService.listConflictMatches('22222222-2222-4222-8222-222222222222', intakeRes.data.id)).toMatchObject({ ok: false, code: 'NOT_FOUND' });
+
     const audit = await prisma.auditLog.findFirst({
       where: {
         organizationId: firmA,

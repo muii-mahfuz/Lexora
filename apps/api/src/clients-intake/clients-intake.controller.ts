@@ -228,6 +228,20 @@ export class ClientsIntakeController {
     return result.data;
   }
 
+  @Get('intake-requests/:id/conflict-matches')
+  async listConflictMatches(
+    @Param('orgId') orgId: string,
+    @Param('id') id: string,
+    @Req() req: unknown,
+  ) {
+    const { requestId } = await this.authorize(req, orgId, 'intake.conflict_check');
+    const result = await this.service.listConflictMatches(orgId, id);
+    if (!result.ok) {
+      throwForServiceError(result.code, result.message, requestId);
+    }
+    return result.data;
+  }
+
   @Post('intake-requests/:id/conflict-result')
   @HttpCode(200)
   async recordConflictResult(
