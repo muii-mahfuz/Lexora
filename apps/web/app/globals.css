@@ -3,48 +3,58 @@
 /* One value per role, so light and dark change in one place. See docs/frontend/DESIGN_TOKENS.md. */
 :root {
   color-scheme: light;
-  --bg: #ffffff;
-  --side: #f0f5f2;
+  --bg: #eef2f0;
+  --sheet: #ffffff;
   --sunken: #f4f7f5;
   --raised: #ffffff;
-  --ink: #17211c;
-  --muted: #55635c;
-  --line: #dde5e0;
-  --control: #7a8981;
-  --primary: #0c5c45;
-  --primary-hover: #094a37;
+  --ink: #14201a;
+  --muted: #52605a;
+  --line: #dae2de;
+  --control: #76857d;
+  --primary: #0b5a43;
+  --primary-hover: #084634;
   --on-primary: #ffffff;
-  --tint: #e3f1ea;
-  --amber: #8a5300;
-  --amber-tint: #fcf0d8;
+  --tint: #e2f0e9;
+  --amber: #7d4a00;
+  --amber-tint: #fdeecb;
   --red: #b42318;
   --red-hover: #941b12;
   --red-tint: #fce9e7;
   --on-red: #ffffff;
-  --overlay: rgb(12 28 21 / 42%);
+  --side: #0a3a2c;
+  --side-ink: #f0f7f3;
+  --side-muted: #abc9bd;
+  --mark: #f3ae2b;
+  --on-mark: #2a1a00;
+  --overlay: rgb(8 28 20 / 48%);
   --lift: 0 1px 2px rgb(12 40 29 / 8%), 0 12px 32px -8px rgb(12 40 29 / 24%);
 }
 
 [data-theme='dark'] {
   color-scheme: dark;
-  --bg: #111815;
-  --side: #0c120f;
-  --sunken: #18211d;
-  --raised: #1b2520;
+  --bg: #0e1512;
+  --sheet: #161f1b;
+  --sunken: #1c2722;
+  --raised: #1d2823;
   --ink: #e8efeb;
-  --muted: #a3b3ab;
-  --line: #2b3832;
+  --muted: #a5b5ad;
+  --line: #2a3731;
   --control: #74877d;
   --primary: #74d0ac;
   --primary-hover: #90dfbf;
   --on-primary: #08251a;
   --tint: #18392d;
-  --amber: #edb75a;
-  --amber-tint: #362910;
+  --amber: #f0bd62;
+  --amber-tint: #382b10;
   --red: #f59a92;
   --red-hover: #f9b3ad;
   --red-tint: #3e1d1a;
   --on-red: #2c0906;
+  --side: #082a20;
+  --side-ink: #eaf4ef;
+  --side-muted: #a3c2b5;
+  --mark: #f3ae2b;
+  --on-mark: #2a1a00;
   --overlay: rgb(0 0 0 / 62%);
   --lift: 0 1px 2px rgb(0 0 0 / 40%), 0 16px 40px -8px rgb(0 0 0 / 70%);
 }
@@ -54,7 +64,12 @@
   --color-transparent: transparent;
   --color-current: currentColor;
   --color-bg: var(--bg);
+  --color-sheet: var(--sheet);
   --color-side: var(--side);
+  --color-side-ink: var(--side-ink);
+  --color-side-muted: var(--side-muted);
+  --color-mark: var(--mark);
+  --color-on-mark: var(--on-mark);
   --color-sunken: var(--sunken);
   --color-raised: var(--raised);
   --color-ink: var(--ink);
@@ -81,12 +96,12 @@
   --text-sm--line-height: 20px;
   --text-base: 15.5px;
   --text-base--line-height: 23px;
-  --text-lg: 18px;
+  --text-lg: 18.5px;
   --text-lg--line-height: 26px;
   --text-xl: 22px;
   --text-xl--line-height: 28px;
-  --text-2xl: 28px;
-  --text-2xl--line-height: 34px;
+  --text-2xl: 30px;
+  --text-2xl--line-height: 36px;
   --text-3xl: 38px;
   --text-3xl--line-height: 42px;
 
@@ -117,17 +132,22 @@
 
 @layer base {
   *, ::before, ::after { border-color: var(--line); }
-  html { min-width: 320px; background: var(--bg); }
+  html { min-width: 320px; background: var(--bg); scroll-padding-block: 56px 24px; }
   body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 15.5px; line-height: 23px; -webkit-font-smoothing: antialiased; }
   button:not(:disabled), [role='menuitem'], select, summary { cursor: pointer; }
   :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  /* The ring must also show on the dark green shell. */
+  .on-side :focus-visible, .on-side:focus-visible { outline-color: var(--mark); }
   ::selection { background: var(--tint); color: var(--ink); }
   ::placeholder { color: var(--muted); opacity: 1; }
 }
 
-/* Anek is drawn from narrow to wide. Titles use the wide end, references the narrow one. */
-@utility type-title { font-weight: 620; font-stretch: 112%; letter-spacing: -0.012em; text-wrap: balance; }
+/* Titles earn their rank from weight and size; Matter numbers use Anek's narrow width. */
+@utility type-title { font-weight: 660; letter-spacing: -0.014em; text-wrap: balance; }
 @utility type-ref { font-weight: 560; font-stretch: 88%; font-variant-numeric: tabular-nums; }
+
+/* Keeps a focused field clear of the phone tab bar. */
+@media (max-width: 767px) { html { scroll-padding-block: 72px 96px; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }

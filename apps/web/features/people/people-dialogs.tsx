@@ -10,6 +10,7 @@ import { Field, Input, Select, Textarea } from '../../components/ui/field';
 import { Dialog } from '../../components/ui/overlay';
 import { changeInvitationRole, createInvitation, transferInvitationOwner, type FirmMember, type InvitationRow } from '../../lib/api/people-api';
 import { useFirm } from '../../lib/firm-context';
+import { focusFirstInvalid } from '../../lib/focus-invalid';
 import { sentence } from '../../lib/format';
 import { notify } from '../../lib/notify';
 
@@ -51,11 +52,11 @@ export function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChan
       onOpenChange(false);
     },
   });
-  function submit(event: FormEvent) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(email.trim());
     setProblem(valid ? '' : 'Enter an email address like name@firm.com.');
-    if (valid) invite.mutate();
+    if (valid) invite.mutate(); else focusFirstInvalid(event.currentTarget);
   }
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) { invite.reset(); setProblem(''); } onOpenChange(next); }} title="Invite someone">
@@ -74,7 +75,7 @@ export function RejectDialog({ open, onClose, invitation, busy, onReject }: { op
   const [problem, setProblem] = useState('');
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }} title="Reject this request?" description={`${invitation.email} will not be invited as ${sentence(invitation.role).toLowerCase()}.`}>
-      <form noValidate className="grid gap-5" onSubmit={(event) => { event.preventDefault(); if (reason.trim().length < 3) setProblem('Give a short reason.'); else onReject(reason.trim()); }}>
+      <form noValidate className="grid gap-5" onSubmit={(event) => { event.preventDefault(); if (reason.trim().length >= 3) onReject(reason.trim()); else { setProblem('Give a short reason.'); focusFirstInvalid(event.currentTarget); } }}>
         <Field label="Reason" error={problem || undefined} hint="The person who asked will see it.">{(props) => <Textarea {...props} value={reason} onChange={(event) => setReason(event.target.value)} />}</Field>
         <Actions onClose={onClose} busy={busy} danger label="Reject request" />
       </form>

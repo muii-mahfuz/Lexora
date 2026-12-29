@@ -10,6 +10,7 @@ import { LoadError, Skeleton } from '../../components/shared/page';
 import { Button } from '../../components/ui/button';
 import { ApiClientError } from '../../lib/api-client';
 import { getCurrentUser, logout } from '../../lib/auth-api';
+import { clearDrafts } from '../../lib/drafts';
 import { selectFirm } from '../../lib/firm-selection';
 import { initials, sentence } from '../../lib/format';
 import { firmPath } from '../../lib/navigation';
@@ -30,7 +31,7 @@ export function ChooseFirm() {
 
   const signOut = useMutation({
     mutationFn: logout,
-    onSuccess: () => { client.clear(); router.replace('/login'); },
+    onSuccess: () => { client.clear(); clearDrafts(); router.replace('/login'); },
     onError: (error) => notify.failed(error, 'Could not sign out'),
   });
 

@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   title: { default: 'Lexora', template: '%s | Lexora' },
   description: 'Legal operations for law firms.',
 };
-export const viewport: Viewport = { themeColor: [{ media: '(prefers-color-scheme: light)', color: '#ffffff' }, { media: '(prefers-color-scheme: dark)', color: '#111815' }] };
+export const viewport: Viewport = { viewportFit: 'cover', themeColor: [{ media: '(prefers-color-scheme: light)', color: '#0a3a2c' }, { media: '(prefers-color-scheme: dark)', color: '#082a20' }] };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

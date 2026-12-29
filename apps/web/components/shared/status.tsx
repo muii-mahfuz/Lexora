@@ -1,4 +1,5 @@
 import { cn } from '../../lib/cn';
+import type { IntakeState } from '../../lib/intake-rules';
 import { sentence } from '../../lib/format';
 
 type Tone = 'plain' | 'attention' | 'stopped' | 'done';
@@ -43,6 +44,31 @@ export function Status({ value, label }: { value: string; label?: string }) {
   return (
     <span className={cn('inline-flex h-6 items-center rounded-full border px-2.5 text-xs font-[540] whitespace-nowrap transition-colors duration-200', tones[status.tone])}>
       {label ?? status.label ?? sentence(value)}
+    </span>
+  );
+}
+
+const stages: Record<IntakeState, { done: number; here: string }> = {
+  submitted: { done: 1, here: 'bg-mark' },
+  conflict_check: { done: 1, here: 'bg-mark' },
+  awaiting_approval: { done: 2, here: 'bg-mark' },
+  accepted: { done: 4, here: '' },
+  rejected: { done: 2, here: 'bg-red' },
+  withdrawn: { done: 1, here: 'bg-control' },
+};
+
+/** Sorts requests in the order the work happens, not by the alphabet. */
+export const stageOrder: readonly IntakeState[] = ['submitted', 'conflict_check', 'awaiting_approval', 'accepted', 'rejected', 'withdrawn'];
+
+/** The four steps to a Matter in miniature, with the current stage in words. */
+export function Stage({ state }: { state: IntakeState }) {
+  const { done, here } = stages[state];
+  return (
+    <span className="inline-flex items-center gap-2.5 whitespace-nowrap">
+      <span aria-hidden="true" className="flex gap-0.5">
+        {[0, 1, 2, 3].map((step) => <span key={step} className={cn('h-1.5 w-3.5 rounded-full', step < done ? 'bg-primary' : step === done ? here : 'bg-line')} />)}
+      </span>
+      <span className={cn('text-sm', state === 'rejected' ? 'text-red' : state === 'accepted' || state === 'withdrawn' ? 'text-muted' : 'font-[560]')}>{statuses[state]?.label ?? sentence(state)}</span>
     </span>
   );
 }

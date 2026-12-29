@@ -12,6 +12,7 @@ import { Field, Input } from '../../components/ui/field';
 import { ApiClientError } from '../../lib/api-client';
 import { acceptInvitation, previewInvitation } from '../../lib/api/people-api';
 import { formatDateTime, sentence } from '../../lib/format';
+import { focusFirstInvalid } from '../../lib/focus-invalid';
 import { firmPath } from '../../lib/navigation';
 import { AuthFrame } from './auth-frame';
 
@@ -52,14 +53,14 @@ export function AcceptInvitation({ token }: { token: string }) {
     );
   }
 
-  function submit(event: FormEvent) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const next: Partial<typeof form> = {};
     if (!form.fullName.trim()) next.fullName = 'Enter your full name.';
     if (form.phone.trim().length < 3) next.phone = 'Enter your phone number.';
     if (passwordRequired && [...form.password].length < 12) next.password = 'Use at least 12 characters.';
     setErrors(next);
-    if (Object.keys(next).length === 0) accept.mutate();
+    if (Object.keys(next).length === 0) accept.mutate(); else focusFirstInvalid(event.currentTarget);
   }
 
   const set = (key: keyof typeof form) => (event: { target: { value: string } }) => setForm((now) => ({ ...now, [key]: event.target.value }));

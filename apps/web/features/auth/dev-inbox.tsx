@@ -13,7 +13,7 @@ import { AuthFrame } from './auth-frame';
 export function DevInbox() {
   const [email, setEmail] = useState('');
   const find = useMutation({ mutationFn: () => getLocalInvitationInbox(email) });
-  function submit(event: FormEvent) { event.preventDefault(); if (email.trim()) find.mutate(); }
+  function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); if (email.trim()) find.mutate(); }
   return (
     <AuthFrame title="Demo inbox" detail="Shows invitation emails while testing. It does not exist in production, and it empties when the API restarts.">
       <form onSubmit={submit} className="grid gap-4">

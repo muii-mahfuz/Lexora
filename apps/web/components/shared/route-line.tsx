@@ -21,7 +21,7 @@ export function RouteLine({ steps, current, stopped = false }: { steps: readonly
           return (
             <li key={step} aria-current={here ? 'step' : undefined} className="grid justify-items-center gap-2 text-center">
               <span className={cn(
-                'grid size-[26px] place-items-center rounded-full border-2 bg-bg transition-[background-color,border-color,color] delay-200 duration-200 [&_svg]:size-3.5',
+                'grid size-[26px] place-items-center rounded-full border-2 bg-sheet transition-[background-color,border-color,color] delay-200 duration-200 [&_svg]:size-3.5',
                 done && 'border-primary bg-primary text-on-primary',
                 here && !halted && 'border-primary',
                 halted && 'border-red bg-red text-on-red',

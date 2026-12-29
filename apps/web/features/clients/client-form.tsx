@@ -10,6 +10,7 @@ import { Panel } from '../../components/ui/overlay';
 import { ApiClientError } from '../../lib/api-client';
 import { createClientsIntakeApi } from '../../lib/api/intake-api';
 import { useFirm } from '../../lib/firm-context';
+import { focusFirstInvalid } from '../../lib/focus-invalid';
 import { validateClientForm, type ClientFormValues, type ClientType } from '../../lib/intake-rules';
 import { notify } from '../../lib/notify';
 import { keys } from '../../lib/queries';
@@ -36,11 +37,11 @@ export function AddClient({ open, onOpenChange }: { open: boolean; onOpenChange:
     },
     onError: (error) => { if (error instanceof ApiClientError && error.fields) setErrors(error.fields); },
   });
-  function submit(event: FormEvent) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const found = validateClientForm(form);
     setErrors(found);
-    if (Object.keys(found).length === 0) save.mutate();
+    if (Object.keys(found).length === 0) save.mutate(); else focusFirstInvalid(event.currentTarget);
   }
   const set = (key: keyof ClientFormValues) => (event: { target: { value: string } }) => setForm((now) => ({ ...now, [key]: event.target.value }));
   return (

@@ -7,6 +7,7 @@ import { useState, type ReactNode } from 'react';
 import { Toaster } from 'sonner';
 
 import { ApiClientError } from '../lib/api-client';
+import { clearDrafts } from '../lib/drafts';
 import { useTheme } from '../lib/theme';
 
 function createClient() {
@@ -14,6 +15,7 @@ function createClient() {
   const onError = (error: unknown) => {
     if (!(error instanceof ApiClientError) || error.status !== 401 || leaving || !window.location.pathname.startsWith('/orgs/')) return;
     leaving = true;
+    clearDrafts();
     const next = window.location.pathname + window.location.search;
     // A full load drops every cached record along with the ended session.
     window.location.replace(`/session-ended?next=${encodeURIComponent(next)}`);

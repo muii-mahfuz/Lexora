@@ -1,45 +1,69 @@
 'use client';
 
-import { ChevronRight } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { ArrowRight, TriangleAlert } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
-import { CountUp } from '../../components/shared/count-up';
 import { MatterTab } from '../../components/shared/matter-tab';
-import { Empty, LoadError, LoadingRows, PageHeader, SectionTitle } from '../../components/shared/page';
+import { Empty, LoadError, LoadingRows, PageHeader, Sheet } from '../../components/shared/page';
 import { Status } from '../../components/shared/status';
+import type { MatterRow } from '../../lib/api/matters-api';
 import { useFirm } from '../../lib/firm-context';
-import { formatRelative, sentence } from '../../lib/format';
+import { formatDate, formatRelative, sentence } from '../../lib/format';
 import { firmPath } from '../../lib/navigation';
 import { useIntakes, useInvitations, useMatters, useMembers } from '../../lib/queries';
+import { waitingFor, type Waiting } from '../../lib/waiting';
 
-interface Waiting { id: string; title: string; ask: string; since: string | null; href: string; status: string }
-
-function WaitingRow({ item }: { item: Waiting }) {
+function WaitingRow({ item, href }: { item: Waiting; href: string }) {
   return (
-    <motion.li layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden border-b">
-      <Link href={item.href} className="group flex min-h-16 items-center gap-4 px-3 py-3 transition-colors duration-120 hover:bg-sunken focus-visible:-outline-offset-2">
+    <li className="border-t">
+      <Link href={href} className="group flex min-h-17 items-center gap-4 px-6 py-3 transition-colors duration-120 hover:bg-sunken focus-visible:-outline-offset-2 max-md:px-4">
         <span className="min-w-0 flex-1">
-          <span className="block font-[580] break-words">{item.title}</span>
-          <span className="block text-sm text-muted">{item.ask}{item.since && <span className="max-md:hidden">, {formatRelative(item.since)}</span>}</span>
+          <span className="block font-[600] break-words">{item.title}</span>
+          <span className={`flex items-start gap-1.5 text-sm ${item.conflict ? 'text-amber' : 'text-muted'}`}>
+            {item.conflict && <TriangleAlert className="mt-[3px] size-3.5 shrink-0" aria-hidden="true" />}
+            <span>{item.detail}{item.since && ` ${formatRelative(item.since)}`}</span>
+          </span>
         </span>
-        <span className="max-md:hidden"><Status value={item.status} /></span>
-        <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted transition-transform duration-120 group-hover:translate-x-0.5" />
+        <span className="flex shrink-0 items-center gap-1.5 text-sm font-[560] text-primary">{item.action}<ArrowRight aria-hidden="true" className="size-4 transition-transform duration-120 group-hover:translate-x-0.5" /></span>
       </Link>
-    </motion.li>
+    </li>
   );
 }
 
-function Stage({ label, value, href, last }: { label: string; value: number; href: string; last?: boolean }) {
+function Counts({ items }: { items: Array<{ label: string; value: number; href: string }> }) {
   return (
-    <li className="relative">
-      {!last && <ChevronRight aria-hidden="true" className="absolute top-1/2 -right-2.5 z-10 size-5 -translate-y-1/2 rounded-full bg-bg text-muted max-md:hidden" />}
-      <Link href={href} className="block h-full border-line px-5 py-4 transition-colors duration-120 hover:bg-sunken focus-visible:-outline-offset-2">
-        <span className="type-title block text-3xl tabular-nums"><CountUp value={value} /></span>
-        <span className="mt-1 block text-sm text-muted">{label}</span>
-      </Link>
-    </li>
+    <ol>
+      {items.map((item) => (
+        <li key={item.label} className="border-t">
+          <Link href={item.href} className="flex min-h-13 items-center gap-4 px-6 transition-colors duration-120 last:rounded-b-xl hover:bg-sunken focus-visible:-outline-offset-2 max-md:px-4">
+            <span className="flex-1">{item.label}</span>
+            <span className={`text-xl font-[640] tabular-nums ${item.value === 0 ? 'text-muted' : ''}`}>{item.value}</span>
+          </Link>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Who carries how much, before a partner hands out the next Matter. */
+function Workload({ matters }: { matters: MatterRow[] }) {
+  const load = new Map<string, { name: string; count: number }>();
+  for (const row of matters) {
+    const entry = load.get(row.responsibleLawyerId) ?? { name: row.responsibleLawyer.identity?.fullName ?? 'Unknown', count: 0 };
+    load.set(row.responsibleLawyerId, { ...entry, count: entry.count + 1 });
+  }
+  const rows = [...load.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  const most = rows[0]?.count ?? 1;
+  return (
+    <ul className="grid gap-3.5">
+      {rows.map((row) => (
+        <li key={row.name}>
+          <span className="flex justify-between gap-4 text-sm"><span className="min-w-0 truncate">{row.name}</span><span className="tabular-nums">{row.count}</span></span>
+          <span aria-hidden="true" className="mt-1.5 block h-1.5 rounded-full bg-primary" style={{ width: `${(row.count / most) * 100}%` }} />
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -51,22 +75,9 @@ export function Overview() {
   const failed = used.find((query) => query.isError);
   const loading = used.some((query) => query.isPending);
 
-  const waiting: Waiting[] = [];
-  for (const row of intakes.data ?? []) {
-    const item = { id: row.id, title: row.applicantName, since: row.updatedAt, href: path(`/intake/${row.id}`), status: row.state };
-    if (row.state === 'awaiting_approval' && can('intake.decide')) waiting.unshift({ ...item, ask: 'Decide whether to take this request' });
-    // For partners, checks are intake's work; the counts below still link to them.
-    else if (row.state === 'submitted' && !can('intake.decide')) waiting.push({ ...item, ask: 'Search for conflicts' });
-    else if (row.state === 'conflict_check' && !can('intake.decide')) waiting.push({ ...item, ask: 'Record the conflict result' });
-  }
-  for (const row of invitations.data ?? []) {
-    const item = { id: row.id, title: row.email, since: null, status: row.status };
-    if (row.status === 'awaiting_approval' && row.approval?.requesterId !== firm.membershipId && can('role.approve_privileged')) {
-      waiting.push({ ...item, ask: `Approve a new ${sentence(row.role).toLowerCase()}`, href: path('/members?view=approvals') });
-    } else if (row.status === 'expired') waiting.push({ ...item, ask: 'Resend an expired invitation', href: path('/members?view=invitations') });
-  }
-
+  const waiting = waitingFor({ intakes: intakes.data, invitations: invitations.data, can, membershipId: firm.membershipId });
   const count = (state: string) => intakes.data?.filter((row) => row.state === state).length ?? 0;
+  const invited = (status: string) => invitations.data?.filter((row) => row.status === status).length ?? 0;
   const openMatters = matters.data?.filter((row) => row.state === 'open') ?? [];
   const lawyerView = can('matter.view') && !can('matter.view_all');
   const nothingBuilt = used.length === 0;
@@ -79,6 +90,54 @@ export function Overview() {
     if (!lawyerView && waiting.length === 0) detail = 'New requests and approvals appear here as they come in.';
   }
 
+  const recent = matters.data?.slice(0, 5) ?? [];
+  const main = <>
+    {waiting.length > 0 && (
+      <Sheet flush title="Waiting for you">
+        <ul aria-label="Waiting for you">{waiting.map((item) => <WaitingRow key={item.id} item={item} href={path(item.path)} />)}</ul>
+      </Sheet>
+    )}
+    {recent.length > 0 && (
+      <Sheet flush title={lawyerView ? 'Your Matters' : 'Latest Matters'} action={(matters.data?.length ?? 0) > recent.length && <Link href={path('/matters')} className="rounded-sm text-sm text-primary hover:underline">See all</Link>}>
+        <ul>
+          {recent.map((row) => (
+            <li key={row.id} className="border-t">
+              <Link href={path(`/matters/${row.id}`)} className="flex min-h-17 items-center gap-x-5 gap-y-2 px-6 py-3 transition-colors duration-120 hover:bg-sunken focus-visible:-outline-offset-2 max-md:flex-wrap max-md:px-4">
+                <span className="min-w-0 flex-1 max-md:basis-full">
+                  <span className="block font-[600]">{row.title}</span>
+                  <span className="block text-sm text-muted">{row.client.name}{lawyerView ? `, ${row.responsibleLawyerId === firm.membershipId ? 'led by you' : `led by ${row.responsibleLawyer.identity?.fullName ?? 'another lawyer'}`}` : `, opened ${formatDate(row.createdAt)}`}</span>
+                </span>
+                <MatterTab number={row.number} />
+                <span className="md:w-20"><Status value={row.state} /></span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Sheet>
+    )}
+    {matters.data?.length === 0 && lawyerView && <Empty title="No Matters are assigned to you">A Managing Partner assigns you when a request is accepted. It will show up here.</Empty>}
+  </>;
+  const side = intakes.data ? <>
+    <Sheet flush title="From request to Matter">
+      <Counts items={[
+        { label: 'New requests', value: count('submitted'), href: path('/intake?view=submitted') },
+        { label: 'Checking conflicts', value: count('conflict_check'), href: path('/intake?view=conflict_check') },
+        { label: 'Awaiting decision', value: count('awaiting_approval'), href: path('/intake?view=awaiting_approval') },
+        ...(matters.data ? [{ label: 'Open Matters', value: openMatters.length, href: path('/matters?view=open') }] : []),
+      ]} />
+    </Sheet>
+    {can('matter.view_all') && openMatters.length > 0 && <Sheet title="Open Matters by lawyer"><Workload matters={openMatters} /></Sheet>}
+  </> : members.data && invitations.data ? (
+    <Sheet flush title="People">
+      <Counts items={[
+        { label: 'Active members', value: members.data.filter((row) => row.state === 'active').length, href: path('/members') },
+        { label: 'Invited, not joined yet', value: invited('sent'), href: path('/members?view=invitations') },
+        { label: 'Awaiting approval', value: invited('awaiting_approval'), href: path('/members?view=approvals') },
+      ]} />
+    </Sheet>
+  ) : null;
+  const hasMain = waiting.length > 0 || recent.length > 0 || (lawyerView && matters.data?.length === 0);
+
   return (
     <>
       <PageHeader title={title} detail={detail} />
@@ -87,48 +146,9 @@ export function Overview() {
           : nothingBuilt ? (
             <Empty title={`You are signed in as ${sentence(firm.role).toLowerCase()}`}>Lexora has no tools for this role yet. Your access to {firm.organizationName} is active and will open them when they arrive.</Empty>
           ) : (
-            <div className="grid gap-10">
-              {waiting.length > 0 && <ul aria-label="Waiting for you" className="border-t"><AnimatePresence initial={false}>{waiting.map((item) => <WaitingRow key={item.id} item={item} />)}</AnimatePresence></ul>}
-
-              {intakes.data && (
-                <section aria-labelledby="flow">
-                  <SectionTitle><span id="flow">From request to Matter</span></SectionTitle>
-                  <ol className={`grid overflow-hidden rounded-lg border max-md:grid-cols-2 max-md:[&>li:nth-child(even)]:border-l max-md:[&>li:nth-child(n+3)]:border-t md:[&>li+li]:border-l ${matters.data ? 'md:grid-cols-4' : 'md:grid-cols-3'}`}>
-                    <Stage label="New requests" value={count('submitted')} href={path('/intake?view=submitted')} />
-                    <Stage label="Checking conflicts" value={count('conflict_check')} href={path('/intake?view=conflict_check')} />
-                    <Stage label="Awaiting decision" value={count('awaiting_approval')} href={path('/intake?view=awaiting_approval')} last={!matters.data} />
-                    {matters.data && <Stage label="Open Matters" value={openMatters.length} href={path('/matters')} last />}
-                  </ol>
-                </section>
-              )}
-
-              {!intakes.data && members.data && invitations.data && (
-                <section aria-labelledby="people">
-                  <SectionTitle><span id="people">People in {firm.organizationName}</span></SectionTitle>
-                  <ul className="grid grid-cols-3 overflow-hidden rounded-lg border [&>li+li]:border-l">
-                    <Stage label="Active" value={members.data.filter((row) => row.state === 'active').length} href={path('/members')} last />
-                    <Stage label="Invited" value={invitations.data.filter((row) => row.status === 'sent').length} href={path('/members?view=invitations')} last />
-                    <Stage label="Awaiting approval" value={invitations.data.filter((row) => row.status === 'awaiting_approval').length} href={path('/members?view=approvals')} last />
-                  </ul>
-                </section>
-              )}
-
-              {matters.data && (matters.data.length > 0 ? (
-                <section aria-labelledby="recent">
-                  <SectionTitle action={matters.data.length > 5 && <Link href={path('/matters')} className="text-sm text-primary hover:underline">All Matters</Link>}><span id="recent">{lawyerView ? 'Your Matters' : 'Latest Matters'}</span></SectionTitle>
-                  <ul className="border-t">
-                    {matters.data.slice(0, 5).map((row) => (
-                      <li key={row.id} className="border-b">
-                        <Link href={path(`/matters/${row.id}`)} className="flex min-h-15 items-center gap-x-5 gap-y-1.5 px-3 py-3 transition-colors duration-120 hover:bg-sunken focus-visible:-outline-offset-2 max-md:flex-wrap">
-                          <MatterTab number={row.number} />
-                          <span className="min-w-0 flex-1 max-md:basis-full"><span className="font-[560]">{row.title}</span> <span className="text-muted max-md:block">for {row.client.name}</span></span>
-                          <Status value={row.state} />
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ) : lawyerView && <Empty title="No Matters are assigned to you">A Managing Partner assigns you when a request is accepted. It will show up here.</Empty>)}
+            <div className={side && hasMain ? 'grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]' : 'grid gap-6'}>
+              {hasMain && <div className="grid min-w-0 gap-6">{main}</div>}
+              {side && <div className="grid gap-6 md:max-xl:grid-cols-2 md:max-xl:items-start">{side}</div>}
             </div>
           )}
     </>
