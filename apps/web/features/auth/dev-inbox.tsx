@@ -8,7 +8,7 @@ import { Button } from '../../components/ui/button';
 import { Field, Input } from '../../components/ui/field';
 import { getLocalInvitationInbox } from '../../lib/api/people-api';
 import { formatRelative } from '../../lib/format';
-import { AuthFrame } from './auth-frame';
+import { AuthFrame, SentWith } from './auth-frame';
 
 export function DevInbox() {
   const [email, setEmail] = useState('');
@@ -22,8 +22,15 @@ export function DevInbox() {
         <Button type="submit" loading={find.isPending}>Show invitations</Button>
       </form>
       {find.data && (find.data.length === 0 ? <p className="mt-6 text-muted">No invitations for that email.</p> : (
-        <ul className="mt-6 border-t">
-          {find.data.map((message) => <li key={message.url} className="flex items-center justify-between gap-4 border-b py-3"><span className="text-sm text-muted">Sent {formatRelative(message.createdAt)}</span><Button asChild size="sm" variant="secondary"><a href={message.url}>Open invitation</a></Button></li>)}
+        <ul className="mt-6 grid gap-4">
+          {find.data.map((message) => (
+            <li key={message.url} className="rounded-lg border p-5">
+              <p className="type-title text-lg break-words">{message.organizationName}</p>
+              <p className="mt-1">You are invited to join the firm’s workspace.</p>
+              <Button asChild className="mt-4"><a href={message.url}>Open invitation</a></Button>
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t pt-3 text-sm text-muted"><SentWith /><span>{formatRelative(message.createdAt)}</span></div>
+            </li>
+          ))}
         </ul>
       ))}
     </AuthFrame>

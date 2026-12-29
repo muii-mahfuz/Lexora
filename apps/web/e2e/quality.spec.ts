@@ -109,3 +109,30 @@ test('roles without tools yet get a plain explanation', async ({ page }) => {
   await signIn(page, 'finance.a@lexora.test', SEED);
   await expect(page.getByText('Lexora has no tools for this role yet.')).toBeVisible();
 });
+
+test('an invitation leads with the firm, and Lexora has its icons', async ({ browser }) => {
+  const admin = await (await browser.newContext()).newPage();
+  await signIn(admin, 'admin.a@lexora.test', SEED);
+  const email = `brand-${Date.now()}@lexora.test`;
+  await admin.goto(`${firm}/members?new=1`);
+  const dialog = admin.getByRole('dialog');
+  await dialog.getByLabel('Email').fill(email);
+  await dialog.getByLabel('Role').selectOption('lawyer');
+  await dialog.getByRole('button', { name: 'Send invitation' }).click();
+  await expect(dialog).toBeHidden();
+
+  const guest = await (await browser.newContext()).newPage();
+  const response = await guest.request.get(`/api/v1/dev/inbox/invitations?email=${encodeURIComponent(email)}`);
+  const [message] = await response.json() as Array<{ organizationName: string; url: string }>;
+  expect(message?.organizationName).toBeTruthy();
+  const name = message!.organizationName;
+  await guest.goto(message!.url);
+  await expect(guest.getByRole('heading', { name: 'Join the firm' })).toBeVisible();
+  await expect(guest.getByRole('main').getByText(name, { exact: true })).toBeVisible();
+  await expect(guest.getByText('Sent with')).toBeVisible();
+  await expectAccessible(guest);
+
+  for (const path of ['/favicon.ico', '/icon.svg', '/apple-icon.png', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/manifest.webmanifest']) {
+    expect((await guest.request.get(path)).status(), path).toBe(200);
+  }
+});

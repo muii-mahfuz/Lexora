@@ -1,14 +1,15 @@
 # Lexora frontend design rulebook
 
-**The Intelligence Behind Legal Operations.** Dated 24 December 2026. Redesigned 26 December 2026 with the repository owner's approval.
+**Every matter in its place.** Dated 24 December 2026. Redesigned 26 December 2026, and again on 29 December 2026 around the next decision.
 
-This is the entry document. The redesign replaced the navy sidebar, blue buttons, Inter and the card layout.
+This is the entry document. The latest redesign brought the dark green shell, white sheets on a pale desk, the phone tab bar, and evidence beside the decision.
 
 ## Document map
 
 | File | Answers |
 |---|---|
 | `FRONTEND_DESIGN_RULEBOOK.md` | Identity, principles, shell, roles, consistency rules, open questions |
+| `BRAND.md` | Name, logo, tagline, voice, and when the firm's name leads |
 | `DESIGN_TOKENS.md` | Every colour, type, space, radius, shadow, breakpoint and motion value |
 | `COMPONENT_GUIDELINES.md` | Each reusable component |
 | `MOTION_AND_INTERACTION_GUIDELINES.md` | Hover, transitions, feedback, reduced motion |
@@ -23,7 +24,7 @@ This is the entry document. The redesign replaced the navy sidebar, blue buttons
 | Brief says | Project decision | This package does |
 |---|---|---|
 | Law firms and corporate legal departments | Law firms only, Bangladesh first (ADR 0001) | Designs for law firms |
-| Tagline "Legal Operation" | Briefing: "Legal Operations" | Uses "Operations" |
+| Tagline "The Intelligence Behind Legal Operations" | No AI in the first release | Uses "Every matter in its place" |
 | Contacts as a main section | Contacts are Client portal contacts | Puts contacts inside the Client profile |
 | Internal and external messaging | Comments, internal notes, mentions and published updates; no chat (A31) | No messaging inbox |
 | Registration | Joining is by invitation only (ADR 0005) | No sign-up page |
@@ -39,6 +40,8 @@ This is the entry document. The redesign replaced the navy sidebar, blue buttons
 | The Matter is always visible inside its workspace | Prevents filing a document or note on the wrong Matter |
 | Internal and client-visible are never styled alike | Accidental disclosure is the worst failure in this product |
 | Density with order: compact tables, generous section gaps | Daily users need many rows without losing grouping |
+| Evidence on the left, action on the right | A person should see the facts while deciding |
+| Say what waits for this person | The next decision is the reason they opened the app |
 | Colour means action or status | Decorative colour hides the signals that matter |
 | One action, one name | "Publish update" leads to "Update published", so users trust the result |
 | Permission shapes the interface; the server enforces it | A hidden button is convenience, not security |
@@ -47,29 +50,36 @@ This is the entry document. The redesign replaced the navy sidebar, blue buttons
 
 **A law firm's case file.** The Matter number sits on a file tab, a Matter page is an open folder, and every request visibly travels one path: Registered, Conflict check, Decision, Matter opened. When a request is accepted, the number is stamped. Everything around these stays quiet.
 
-White working surface, pale green sidebar, bottle green for action, Anek in both scripts. No gradients, pictures of gavels or scales, glass effects or decorative charts.
+Dark bottle green shell, white sheets on a pale desk, green for action, marigold for what waits, Anek in both scripts. No gradients, pictures of gavels or scales, glass effects or decorative charts.
 
 ## Application shell
 
 ```text
 +------------------+-----------------------------------------------+
-| Lexora           |                      [ Search this firm  ^K ] |
-| Firm and role  v |-----------------------------------------------|
-|                  | Intake >                                      |
-| Overview         | Page title                    [Main action]   |
-| Intake           |                                               |
-| Matters          | Content, directly on the page                 |
-| Clients          |                                               |
-| People           |                                               |
+| Lexora        [<]| Intake >                                      |
+| [ Search    ^K ] | Page title                    [Main action]   |
 |                  |                                               |
-| Name, account  v |                                               |
+| Overview         | +-----------------------------+ +-----------+ |
+| Intake       (3) | | White sheet: what is known  | | Sheet:    | |
+| Matters          | |                             | | what to do| |
+| Clients          | +-----------------------------+ +-----------+ |
+| People       (1) |                                               |
+|                  |                                               |
+| Firm           v |                                               |
+| Name, role     v |                                               |
 +------------------+-----------------------------------------------+
-  244 px (72 collapsed)
+  240 px (72 collapsed)
 ```
 
 ### Sidebar
 
-Top: firm switcher with name and role. Bottom: account menu with theme and sign out. Each item has an icon; collapsed items show a tooltip. The collapse choice is saved per browser. Below 1024 px the sidebar becomes a drawer.
+Top: logo and search. Bottom: firm switcher, then the account menu with theme and sign out. Each item has an icon; collapsed items show a tooltip. The collapse choice is saved per browser. From 768 to 1023 px the sidebar is always collapsed.
+
+A marigold number beside an item counts what waits for this person, from `lib/waiting.ts`. The Overview list and the request pager use the same function, so the numbers always agree.
+
+### Phone
+
+Below 768 px there is no sidebar. A green bar on top has the logo, firm name, search and account. The sections sit in a tab bar at the bottom, within reach of a thumb.
 
 The table below is the full plan. Build only sections that have a backend; do not add placeholder pages.
 
@@ -87,13 +97,13 @@ The table below is the full plan. Build only sections that have a backend; do no
 
 This table shows default roles. Build the menu from returned permissions, never from this table in code. Items a person cannot use are absent, not disabled. No group nests deeper than one level.
 
-### Top bar
+### Search
 
-Search only. It opens with `Ctrl/⌘ K` and finds Matters, clients, intake requests, pages and actions the person may use. No content search before the AI phase. Notifications will sit here when they exist.
+Opens from the sidebar, the phone bar or `Ctrl/⌘ K`. It finds Matters, clients, intake requests, pages and actions the person may use. No content search before the AI phase.
 
 ### Workspace
 
-Page padding 40 px desktop, 24 px tablet, 16 px mobile. Content up to 1240 px wide; reading text up to 70 characters. Page header: title, one line of context, main action on the right, then tabs and search.
+Page padding 32 px desktop, 24 px tablet, 16 px mobile. Content up to 1320 px wide; reading text up to 70 characters. Page header: title, one line of context, main action on the right, then tabs and search.
 
 ## Role-aware rules
 

@@ -29,14 +29,15 @@ apps/web/
   e2e/                              browser tests
 ```
 
-Features import from `components` and `lib`, never from another feature. The exceptions are `shell/brand` and `auth/auth-frame`, used by the error pages.
+Features import from `components` and `lib`, never from another feature. The exceptions are `shell/brand`, used by the sign-in pages, and `auth/auth-frame`, used by the error pages.
 
 ## Conventions
 
 - `useFirm().can('permission')` decides what to show. No role-name checks for access; the server decides again on every request.
 - After a change, invalidate the firm's keys. Do not patch several caches by hand.
 - A 401 on a firm page sends the person to `/session-ended` and brings them back to the same page. `safeNext` allows only paths inside the app.
-- Browser storage holds only the theme and sidebar width.
+- Browser storage holds only the theme and sidebar width. Unsaved form text stays in memory (`lib/drafts.ts`) and is cleared on sign-out, because case notes must never reach browser storage.
+- What waits for a person is worked out only in `lib/waiting.ts`.
 - State-changing requests rely on the server's Origin check and the HTTP-only cookie. No tokens in browser storage.
 
 ## Browser tests
@@ -47,7 +48,7 @@ With a migrated and seeded database in `DATABASE_URL`:
     pnpm --filter @lexora/web exec playwright install chromium
     pnpm test:e2e
 
-`demo.spec.ts` plays the whole demo story with real accounts. `quality.spec.ts` checks accessibility in both themes, small phones, keyboard search and sign-in return. Both run in CI.
+`demo.spec.ts` plays the whole demo story with real accounts. `quality.spec.ts` checks accessibility in both themes, small phones, drafts, invitations, icons, keyboard search and sign-in return. Both run in CI.
 
 ## Review checklist
 

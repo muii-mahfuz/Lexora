@@ -1,6 +1,6 @@
 # Lexora
 
-Legal operations platform for law firms.
+**Every matter in its place.** Legal operations platform for law firms.
 
 ## Run it
 Needs Node 22, pnpm and Docker. The local browser uses Next's HTTPS development certificate so the session cookie stays Secure. Trust the local certificate in your browser when prompted.

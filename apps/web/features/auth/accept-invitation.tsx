@@ -37,7 +37,7 @@ export function AcceptInvitation({ token }: { token: string }) {
   const { organizationName, email, role, expiresAt, signInRequired, passwordRequired } = preview.data;
   if (accept.data) {
     return (
-      <AuthFrame title={`You have joined ${organizationName}`} detail={`Your role is ${sentence(role).toLowerCase()}.`}>
+      <AuthFrame firm={organizationName} title="You have joined the firm" detail={`Your role is ${sentence(role).toLowerCase()}.`}>
         <motion.div initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="mb-6 w-fit text-primary"><CircleCheck className="size-10" aria-hidden="true" /></motion.div>
         <Button asChild className="h-11 w-full">
           {accept.data.alreadySignedIn ? <Link href={firmPath(accept.data.organizationId)}>Open {organizationName}</Link> : <Link href="/login">Continue to sign in</Link>}
@@ -47,7 +47,7 @@ export function AcceptInvitation({ token }: { token: string }) {
   }
   if (signInRequired) {
     return (
-      <AuthFrame title={`Join ${organizationName}`} detail={<>You already have a Lexora account for <strong className="font-[560] text-ink">{email}</strong>. Sign in with it to accept.</>}>
+      <AuthFrame firm={organizationName} title="Join the firm" detail={<>You already have a Lexora account for <strong className="font-[560] text-ink">{email}</strong>. Sign in with it to accept.</>}>
         <Button asChild className="h-11 w-full"><Link href={`/login?next=${encodeURIComponent(`/invitations/accept?token=${token}`)}`}>Sign in to accept</Link></Button>
       </AuthFrame>
     );
@@ -66,7 +66,7 @@ export function AcceptInvitation({ token }: { token: string }) {
   const set = (key: keyof typeof form) => (event: { target: { value: string } }) => setForm((now) => ({ ...now, [key]: event.target.value }));
   const length = [...form.password].length;
   return (
-    <AuthFrame title={`Join ${organizationName}`} detail={<>You were invited as <strong className="font-[560] text-ink">{sentence(role).toLowerCase()}</strong> with {email}.</>}>
+    <AuthFrame firm={organizationName} title="Join the firm" detail={<>You were invited as <strong className="font-[560] text-ink">{sentence(role).toLowerCase()}</strong> with {email}.</>}>
       <form onSubmit={submit} noValidate className="grid gap-5">
         <FormError error={accept.error} />
         <Field label="Full name" error={errors.fullName}>{(props) => <Input {...props} autoComplete="name" value={form.fullName} onChange={set('fullName')} />}</Field>
