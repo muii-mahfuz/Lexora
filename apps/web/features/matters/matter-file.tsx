@@ -2,12 +2,11 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { UserPlus } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
 import Link from 'next/link';
 import { useState } from 'react';
 
-import { MatterTab } from '../../components/shared/matter-tab';
-import { Facts, FormError, LoadError, PageHeader, SectionTitle, Skeleton } from '../../components/shared/page';
+import { Facts, FormError, History, LoadError, PageHeader, Sheet, Skeleton } from '../../components/shared/page';
+import { Parties } from '../../components/shared/parties';
 import { Status } from '../../components/shared/status';
 import { Button } from '../../components/ui/button';
 import { Field, Select } from '../../components/ui/field';
@@ -17,9 +16,7 @@ import { useFirm } from '../../lib/firm-context';
 import { formatDate, initials, sentence } from '../../lib/format';
 import { firmPath } from '../../lib/navigation';
 import { notify } from '../../lib/notify';
-import { keys, useMatter, useMembers } from '../../lib/queries';
-
-const partyKinds = { client: 'Client', opposing: 'Opposing party', related: 'Related party' } as const;
+import { keys, useIntake, useMatter, useMembers } from '../../lib/queries';
 
 function AssignLawyer({ matterId, assigned, open, onOpenChange }: { matterId: string; assigned: string[]; open: boolean; onOpenChange: (open: boolean) => void }) {
   const { orgId } = useFirm();
@@ -50,58 +47,69 @@ function AssignLawyer({ matterId, assigned, open, onOpenChange }: { matterId: st
   );
 }
 
+/** The request behind the Matter, for people who may open intake. */
+function Origin({ intakeId, number, openedAt }: { intakeId: string; number: string; openedAt: string }) {
+  const { orgId } = useFirm();
+  const intake = useIntake(intakeId); const members = useMembers();
+  if (intake.isError) return <Sheet title="Where it came from"><p className="text-muted">The original request could not be loaded.</p></Sheet>;
+  if (!intake.data) return <div role="status"><span className="sr-only">Loading the original request</span><Skeleton className="h-48 w-full rounded-xl" /></div>;
+  const { summary, createdAt, checkedAt, checkedById, conflictResult, conflictNotes, decidedAt, decidedById, decisionReason } = intake.data;
+  const by = (id: string | null) => { const name = members.data?.find((row) => row.id === id)?.identity?.fullName; return name && `by ${name}`; };
+  return (
+    <Sheet title="Where it came from" action={<Link className="rounded-sm text-sm text-primary hover:underline" href={firmPath(orgId, `/intake/${intakeId}`)}>Open the request</Link>}>
+      <p className="mb-6 max-w-[70ch] whitespace-pre-wrap">{summary}</p>
+      <History events={[
+        { label: 'Request received', at: createdAt },
+        !!checkedAt && { label: conflictResult === 'potential_conflict' ? 'Potential conflict recorded' : 'No conflict found', at: checkedAt, by: by(checkedById), note: conflictNotes },
+        { label: `Accepted as ${number}`, at: decidedAt ?? openedAt, by: by(decidedById), note: decisionReason },
+      ]} />
+    </Sheet>
+  );
+}
+
 export function MatterFile({ matterId }: { matterId: string }) {
   const { orgId, can } = useFirm();
   const matter = useMatter(matterId);
   const [adding, setAdding] = useState(false);
   const back = { label: 'Matters', href: firmPath(orgId, '/matters') };
   if (matter.isError) return <><PageHeader back={back} title="Matter" /><LoadError error={matter.error} what="Matter" onRetry={() => void matter.refetch()} /></>;
-  if (!matter.data) return <div role="status"><span className="sr-only">Loading the Matter</span><Skeleton className="h-8 w-72" /><Skeleton className="mt-10 h-72 w-full" /></div>;
+  if (!matter.data) return <div role="status"><span className="sr-only">Loading the Matter</span><Skeleton className="h-8 w-72" /><Skeleton className="mt-8 h-72 w-full" /></div>;
 
   const { number, title, client, state, billingModel, members, parties, createdAt, intakeRequestId, responsibleLawyerId } = matter.data;
   const team = [...members].sort((a, b) => Number(b.membershipId === responsibleLawyerId) - Number(a.membershipId === responsibleLawyerId));
   return (
     <>
       <PageHeader back={back} title={title} detail={`For ${client.name}`} />
-      <div className="flex items-end justify-between gap-4 pr-1">
-        <MatterTab number={number} size="lg" className="border-b-0 max-md:text-base" />
+      <div className="flex items-end justify-between gap-4 pr-1 pl-4">
+        <span className="type-ref -mb-px rounded-t-lg border border-b-0 bg-sheet px-4 text-lg leading-10 whitespace-nowrap text-primary max-md:text-base max-md:leading-10">{number}</span>
         <span className="pb-2"><Status value={state} /></span>
       </div>
-      <div className="rounded-b-lg border border-t-2 border-t-primary">
-        <div className="grid gap-x-12 gap-y-10 p-8 max-md:p-5 lg:grid-cols-[1fr_300px]">
-          <div className="grid content-start gap-10">
-            <section>
-              <SectionTitle action={can('matter.assign') && state !== 'closed' && <Button variant="secondary" size="sm" onClick={() => setAdding(true)}><UserPlus /> Add lawyer</Button>}>Team</SectionTitle>
-              <ul className="border-t">
-                <AnimatePresence initial={false}>
-                  {team.map((member) => {
-                    const name = member.membership.identity?.fullName ?? 'Unknown';
-                    return (
-                      <motion.li key={member.membershipId} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden border-b">
-                        <div className="flex min-h-15 items-center gap-3 py-2">
-                          <span aria-hidden="true" className="grid size-9 place-items-center rounded-full bg-tint text-sm font-[600] text-primary">{initials(name)}</span>
-                          <span><span className="block font-[560]">{name}</span><span className="block text-sm text-muted">{member.membershipId === responsibleLawyerId ? 'Responsible lawyer' : sentence(member.membership.role)}</span></span>
-                        </div>
-                      </motion.li>
-                    );
-                  })}
-                </AnimatePresence>
-              </ul>
-            </section>
-            <section>
-              <SectionTitle>Parties</SectionTitle>
-              {parties.length === 0 ? <p className="text-muted">No parties were recorded on the intake request.</p> : (
-                <ul className="border-t">{parties.map((party) => <li key={party.id} className="flex min-h-12 items-center justify-between gap-4 border-b py-2"><span className="font-[540]">{party.name}</span><span className="shrink-0 text-sm text-muted">{partyKinds[party.kind]}</span></li>)}</ul>
-              )}
-            </section>
-          </div>
-          <Facts className="content-start gap-5" items={[
-            { label: 'Client', value: can('client.manage') ? <Link className="text-primary hover:underline" href={firmPath(orgId, `/clients?client=${client.id}`)}>{client.name}</Link> : client.name },
-            { label: 'Billing', value: sentence(billingModel) },
-            { label: 'Opened', value: formatDate(createdAt) },
-            can('intake.register') && { label: 'Came from', value: <Link className="text-primary hover:underline" href={firmPath(orgId, `/intake/${intakeRequestId}`)}>Intake request</Link> },
-          ]} />
+      <Sheet>
+        <Facts className="grid-cols-2 gap-x-6 md:grid-cols-4" items={[
+          { label: 'Client', value: can('client.manage') ? <Link className="rounded-sm text-primary hover:underline" href={firmPath(orgId, `/clients?client=${client.id}`)}>{client.name}</Link> : client.name },
+          { label: 'Client type', value: sentence(client.type) },
+          { label: 'Billing', value: sentence(billingModel) },
+          { label: 'Opened', value: formatDate(createdAt) },
+        ]} />
+      </Sheet>
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="grid min-w-0 gap-6">
+          <Sheet title="Parties"><Parties parties={parties} /></Sheet>
+          {can('intake.register') && <Origin intakeId={intakeRequestId} number={number} openedAt={createdAt} />}
         </div>
+        <Sheet title="Team" action={can('matter.assign') && state !== 'closed' && <Button variant="secondary" size="sm" onClick={() => setAdding(true)}><UserPlus /> Add lawyer</Button>}>
+          <ul className="divide-y">
+            {team.map((member) => {
+              const name = member.membership.identity?.fullName ?? 'Unknown';
+              return (
+                <li key={member.membershipId} className="flex min-h-15 items-center gap-3 py-2">
+                  <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-tint text-sm font-[600] text-primary">{initials(name)}</span>
+                  <span className="min-w-0"><span className="block font-[600]">{name}</span><span className="block text-sm text-muted">{member.membershipId === responsibleLawyerId ? 'Responsible lawyer' : sentence(member.membership.role)}</span></span>
+                </li>
+              );
+            })}
+          </ul>
+        </Sheet>
       </div>
       {can('matter.assign') && <AssignLawyer matterId={matterId} assigned={members.map((member) => member.membershipId)} open={adding} onOpenChange={setAdding} />}
     </>

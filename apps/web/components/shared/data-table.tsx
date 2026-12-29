@@ -1,7 +1,6 @@
 'use client';
 
 import { ArrowDown, ArrowUp, Search, X } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
 import Link from 'next/link';
 import { useMemo, useState, type ReactNode } from 'react';
 
@@ -14,6 +13,8 @@ export interface Column<T> {
   /** Makes the column sortable. */
   sort?: (row: T) => string | number;
   className?: string;
+  /** Used in the phone list, where there is no column header to explain a value. */
+  phoneCell?: (row: T) => ReactNode;
   /** Left out of the phone list, where space goes to what identifies the record. */
   wideOnly?: boolean;
 }
@@ -58,12 +59,12 @@ export function DataTable<T extends { id: string }>({ caption, columns, rows, hr
       <table className="w-full border-collapse text-left max-md:hidden">
         <caption className="sr-only">{caption}</caption>
         <thead>
-          <tr className="border-y bg-sunken">
+          <tr>
             {columns.map((column) => {
               const active = sort?.key === column.key;
               const Arrow = sort?.descending ? ArrowDown : ArrowUp;
               return (
-                <th key={column.key} scope="col" aria-sort={active ? (sort.descending ? 'descending' : 'ascending') : undefined} className="h-10 px-3 text-sm font-[540] text-muted">
+                <th key={column.key} scope="col" aria-sort={active ? (sort.descending ? 'descending' : 'ascending') : undefined} className="sticky top-0 z-20 h-10 border-y bg-sheet px-3 text-sm font-[540] text-muted first:pl-5 last:pr-5">
                   {column.sort ? (
                     <button type="button" className="group -mx-1.5 inline-flex h-8 items-center gap-1 rounded-sm px-1.5 transition-colors duration-120 hover:text-ink"
                       onClick={() => setSort({ key: column.key, descending: active ? !sort.descending : false })}>
@@ -74,30 +75,27 @@ export function DataTable<T extends { id: string }>({ caption, columns, rows, hr
                 </th>
               );
             })}
-            {actions && <th scope="col" className="w-14"><span className="sr-only">Actions</span></th>}
+            {actions && <th scope="col" className="sticky top-0 z-20 w-16 border-y bg-sheet"><span className="sr-only">Actions</span></th>}
           </tr>
         </thead>
         <tbody>
-          <AnimatePresence initial={false}>
-            {sorted.map((row) => (
-              <motion.tr key={row.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}
-                className={cn('group relative border-b transition-colors duration-120', interactive && 'hover:bg-sunken')}>
-                <td className={cn('h-14 px-3 py-2', first.className)}>{open(row)}</td>
-                {rest.map((column) => <td key={column.key} className={cn('px-3 py-2', column.className)}>{column.cell(row)}</td>)}
-                {actions && <td className="relative z-10 px-2 text-right">{actions(row)}</td>}
-              </motion.tr>
-            ))}
-          </AnimatePresence>
+          {sorted.map((row) => (
+            <tr key={row.id} className={cn('group relative border-b transition-colors duration-120 last:border-b-0', interactive && 'hover:bg-sunken')}>
+              <td className={cn('h-14 py-2 pr-3 pl-5', first.className)}>{open(row)}</td>
+              {rest.map((column) => <td key={column.key} className={cn('px-3 py-2 last:pr-5', column.className)}>{column.cell(row)}</td>)}
+              {actions && <td className="relative z-10 pr-3 pl-2 text-right">{actions(row)}</td>}
+            </tr>
+          ))}
         </tbody>
       </table>
 
       <ul className="border-t md:hidden" aria-label={caption}>
         {sorted.map((row) => (
-          <li key={row.id} className="relative flex items-start gap-2 border-b py-3.5 active:bg-sunken">
+          <li key={row.id} className="relative flex items-start gap-2 border-b px-4 py-3.5 last:border-b-0 active:bg-sunken">
             <div className="min-w-0 flex-1">
               {open(row)}
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-muted">
-                {rest.filter((column) => !column.wideOnly).map((column) => { const cell = column.cell(row); return cell ? <div key={column.key}><span className="sr-only">{column.header}: </span>{cell}</div> : null; })}
+                {rest.filter((column) => !column.wideOnly).map((column) => { const cell = (column.phoneCell ?? column.cell)(row); return cell ? <div key={column.key}><span className="sr-only">{column.header}: </span>{cell}</div> : null; })}
               </div>
             </div>
             {actions && <div className="relative z-10">{actions(row)}</div>}
@@ -113,7 +111,7 @@ export function SearchBox({ value, onChange, label, wide }: { value: string; onC
     <div className={cn('relative w-full', !wide && 'md:w-72')}>
       <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
       <input type="search" aria-label={label} placeholder={label} value={value} onChange={(event) => onChange(event.target.value)}
-        className="h-10 w-full rounded-md border border-control bg-bg pr-9 pl-9 text-sm transition-[border-color,box-shadow] duration-120 hover:border-primary focus:border-primary focus:ring-3 focus:ring-primary/20 focus:outline-none max-md:h-11 max-md:text-[16px] [&::-webkit-search-cancel-button]:hidden" />
+        className="h-10 w-full rounded-md border border-control bg-sheet pr-9 pl-9 text-sm transition-[border-color,box-shadow] duration-120 hover:border-primary focus:border-primary focus:ring-3 focus:ring-primary/20 focus:outline-none max-md:h-11 max-md:text-[16px] [&::-webkit-search-cancel-button]:hidden" />
       {value && <button type="button" aria-label="Clear search" onClick={() => onChange('')} className="absolute top-1/2 right-1 grid size-8 -translate-y-1/2 place-items-center rounded-sm text-muted hover:text-ink"><X className="size-4" /></button>}
     </div>
   );

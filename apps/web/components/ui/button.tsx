@@ -13,7 +13,7 @@ export const buttonStyles = cva(
     variants: {
       variant: {
         primary: 'bg-primary text-on-primary hover:bg-primary-hover',
-        secondary: 'border border-control bg-bg text-ink hover:border-primary hover:bg-tint',
+        secondary: 'border border-control bg-sheet text-ink hover:border-primary hover:bg-tint',
         ghost: 'text-ink hover:bg-ink/7',
         danger: 'bg-red text-on-red hover:bg-red-hover',
       },

@@ -73,7 +73,7 @@ export function previewInvitation(token: string) {
 export function acceptInvitation(input: { token: string; fullName: string; phone: string; password?: string }) {
   return requestJson<{ organizationId: string; role: Role; alreadySignedIn: boolean }>('/api/v1/auth/invitations/accept', { method: 'POST', body: JSON.stringify(input) });
 }
-export interface LocalInvitationMessage { to: string; url: string; createdAt: string }
+export interface LocalInvitationMessage { to: string; organizationName: string; url: string; createdAt: string }
 export function getLocalInvitationInbox(email: string) {
   return requestJson<LocalInvitationMessage[]>(`/api/v1/dev/inbox/invitations?email=${encodeURIComponent(email)}`);
 }

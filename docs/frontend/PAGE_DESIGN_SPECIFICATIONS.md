@@ -4,7 +4,7 @@ Components are in `COMPONENT_GUIDELINES.md`. Every page has loading, empty, erro
 
 ## 1. Authentication (M)
 
-**Built** except the email and password reset screens. One centred column on `side`, drawn as a folder with the wordmark on its tab. `/` goes to the workspace or to sign in.
+**Built** except the email and password reset screens. One centred column on `side`, drawn as a folder with the logo on its tab and the tagline below. On an invitation the firm's name is on the tab instead, and Lexora signs small at the bottom. `/` goes to the workspace or to sign in.
 
 | Screen | Content and behaviour |
 |---|---|
@@ -26,7 +26,7 @@ Firm name at top. Name, email, phone (optional), summary, other parties. Then "C
 
 ## 2. Overview (M)
 
-**Built** for what exists today. The title says how many things need this person, followed by those things as links. Then the counts from request to Matter (or people counts for the Admin), then the latest Matters. Lawyers see their own Matters. Finance Officers get a plain note until finance exists.
+**Built** for what exists today. The title says how many things need this person. "Waiting for you" lists them, longest waiting first, each with its next action. Beside it are the counts from request to Matter and, for Managing Partners, open Matters by lawyer. The Admin gets people counts. The latest Matters follow. Lawyers see their own Matters. Finance Officers get a plain note until finance exists.
 
 The table is the plan for later phases.
 
@@ -44,9 +44,9 @@ The table is the plan for later phases.
 
 **Built**, except withdrawing a request.
 
-- **Queue:** tabs by stage, search, applicant, client, conflict result, received, stage.
-- **New request:** a panel in three steps: client (existing or new), what they need, parties. The client is filled in as the first party.
-- **Request page:** the route line on top, one current step below, request details alongside. Finished steps are not repeated as forms.
+- **Queue:** one sheet with tabs by stage and search on top, then applicant, client, conflict result, received and `Stage`.
+- **New request:** a panel in three steps: client (existing or new), what they need, parties. The client is filled in as the first party. It can start from a client's own record, with that client chosen.
+- **Request page:** the route line on top. On the left, what is known: the request, parties, matches and history. On the right, the one current step. Finished steps are not repeated as forms. A pager moves through the requests waiting for this person, and a finished step offers the next one. What someone has typed survives a look at another record.
 - **Search for conflicts:** lists the names that will be searched.
 - **Record the result:** matches with name and reference only, then Clear or Potential conflict with notes. Nothing is preselected. The request's own client record is not listed as a match.
 - **Decide (Managing Partner):** the recorded result, notes and current matches, then Accept or Reject. Accept takes title, lawyer and billing, plus a reason for a potential conflict. Reject needs a reason.

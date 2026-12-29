@@ -19,6 +19,11 @@ for (const theme of ['light', 'dark'] as const) {
       await page.waitForLoadState('networkidle');
       await expectAccessible(page);
     }
+    await page.goto(`${firm}/matters`);
+    await page.getByRole('row').getByRole('link').first().click();
+    await expect(page.getByRole('heading', { name: 'Team' })).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    await expectAccessible(page);
   });
 }
 
@@ -41,13 +46,39 @@ test('no page scrolls sideways on a small phone', async ({ browser }) => {
   }
 });
 
-test('the phone menu opens, navigates and closes', async ({ browser }) => {
+test('the phone tab bar moves between sections and the account menu signs out', async ({ browser }) => {
   const page = await (await browser.newContext({ viewport: { width: 375, height: 720 } })).newPage();
   await signIn(page, 'partner.a@lexora.test', SEED);
-  await page.getByRole('button', { name: 'Open menu' }).click();
-  await page.getByRole('dialog').getByRole('link', { name: 'Clients' }).click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Clients' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Clients');
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Clients' })).toHaveAttribute('aria-current', 'page');
+  await page.getByRole('button', { name: /^Account:/u }).click();
+  await page.getByRole('menuitem', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/login$/u);
+});
+
+test('a half-written decision survives a look at another record', async ({ page }) => {
+  await signIn(page, 'partner.a@lexora.test', SEED);
+  await page.goto(`${firm}/intake?view=awaiting_approval`);
+  await page.getByRole('row').getByRole('link').first().click();
+  await page.getByRole('radio', { name: /^Reject/u }).check();
+  // An empty reason is explained, and the cursor goes to the field that needs it.
+  await page.getByRole('button', { name: 'Reject request' }).click();
+  await expect(page.getByLabel('Reason for rejecting')).toBeFocused();
+  await page.getByLabel('Reason for rejecting').fill('Outside our practice areas.');
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Clients' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Clients');
+  await page.goBack();
+  await expect(page.getByLabel('Reason for rejecting')).toHaveValue('Outside our practice areas.');
+  // Text is held in memory only, never in browser storage.
+  expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toContain('practice areas');
+});
+
+test('a request can start from the client’s own record', async ({ page }) => {
+  await signIn(page, 'intake.a@lexora.test', SEED);
+  await page.goto(`${firm}/clients?client=12000000-0000-4000-8000-000000000001`);
+  await page.getByRole('link', { name: 'New request for this client' }).click();
+  await expect(page.getByRole('dialog').getByLabel('Applicant')).toHaveValue('Rahman & Co.');
 });
 
 test('search opens from the keyboard and goes to a record', async ({ page }) => {
@@ -77,4 +108,31 @@ test('signing in returns to the page that was asked for', async ({ page }) => {
 test('roles without tools yet get a plain explanation', async ({ page }) => {
   await signIn(page, 'finance.a@lexora.test', SEED);
   await expect(page.getByText('Lexora has no tools for this role yet.')).toBeVisible();
+});
+
+test('an invitation leads with the firm, and Lexora has its icons', async ({ browser }) => {
+  const admin = await (await browser.newContext()).newPage();
+  await signIn(admin, 'admin.a@lexora.test', SEED);
+  const email = `brand-${Date.now()}@lexora.test`;
+  await admin.goto(`${firm}/members?new=1`);
+  const dialog = admin.getByRole('dialog');
+  await dialog.getByLabel('Email').fill(email);
+  await dialog.getByLabel('Role').selectOption('lawyer');
+  await dialog.getByRole('button', { name: 'Send invitation' }).click();
+  await expect(dialog).toBeHidden();
+
+  const guest = await (await browser.newContext()).newPage();
+  const response = await guest.request.get(`/api/v1/dev/inbox/invitations?email=${encodeURIComponent(email)}`);
+  const [message] = await response.json() as Array<{ organizationName: string; url: string }>;
+  expect(message?.organizationName).toBeTruthy();
+  const name = message!.organizationName;
+  await guest.goto(message!.url);
+  await expect(guest.getByRole('heading', { name: 'Join the firm' })).toBeVisible();
+  await expect(guest.getByRole('main').getByText(name, { exact: true })).toBeVisible();
+  await expect(guest.getByText('Sent with')).toBeVisible();
+  await expectAccessible(guest);
+
+  for (const path of ['/favicon.ico', '/icon.svg', '/apple-icon.png', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/manifest.webmanifest']) {
+    expect((await guest.request.get(path)).status(), path).toBe(200);
+  }
 });

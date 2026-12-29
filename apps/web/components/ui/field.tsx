@@ -5,7 +5,7 @@ import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttribu
 
 import { cn } from '../../lib/cn';
 
-const control = 'w-full rounded-md border border-control bg-bg px-3 text-base text-ink transition-[border-color,box-shadow] duration-120 hover:border-primary focus:border-primary focus:outline-none focus:ring-3 focus:ring-primary/20 aria-invalid:border-red aria-invalid:focus:ring-red/20 disabled:opacity-50';
+const control = 'w-full rounded-md border border-control bg-sheet px-3 text-base text-ink transition-[border-color,box-shadow] duration-120 hover:border-primary focus:border-primary focus:outline-none focus:ring-3 focus:ring-primary/20 aria-invalid:border-red aria-invalid:focus:ring-red/20 disabled:opacity-50';
 
 interface ControlProps { id: string; 'aria-describedby'?: string; 'aria-invalid'?: true; required?: boolean }
 
@@ -58,9 +58,9 @@ export function ChoiceGroup<T extends string>({ label, name, value, onChange, op
 }) {
   const id = useId();
   return (
-    <fieldset aria-describedby={error ? `${id}-error` : undefined}>
+    <fieldset className="@container" data-invalid={error ? '' : undefined} aria-describedby={error ? `${id}-error` : undefined}>
       <legend className="mb-1.5 text-sm font-[540]">{label}</legend>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid gap-2 @md:grid-cols-2">
         {options.map((option) => (
           <label key={option.value} className={cn(
             'flex cursor-pointer gap-3 rounded-md border px-3.5 py-3 transition-[border-color,background-color] duration-120 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary',

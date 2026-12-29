@@ -5,7 +5,7 @@ import { Ellipsis, RefreshCw, ShieldOff, Undo2, UserCog, UserPlus, X } from 'luc
 import { useState, type ReactNode } from 'react';
 
 import { DataTable, matchesSearch, SearchBox, type Column } from '../../components/shared/data-table';
-import { Empty, LoadError, LoadingRows, PageHeader } from '../../components/shared/page';
+import { Empty, ListSheet, LoadError, LoadingRows, NoRows, PageHeader } from '../../components/shared/page';
 import { Status } from '../../components/shared/status';
 import { Button } from '../../components/ui/button';
 import { ConfirmDialog, Menu, MenuItem, MenuLine, MenuNote } from '../../components/ui/overlay';
@@ -27,7 +27,7 @@ const memberColumns: Column<FirmMember>[] = [
   { key: 'name', header: 'Name', sort: (row) => row.identity?.fullName ?? row.email, cell: (row) => (
     <span className="flex items-center gap-3">
       <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-tint text-sm font-[600] text-primary">{initials(row.identity?.fullName ?? row.email)}</span>
-      <span className="min-w-0"><span className="block font-[560]">{row.identity?.fullName ?? row.email}</span>{row.identity && <span className="block truncate text-sm text-muted">{row.email}</span>}</span>
+      <span className="min-w-0"><span className="block font-[600]">{row.identity?.fullName ?? row.email}</span>{row.identity && <span className="block truncate text-sm text-muted">{row.email}</span>}</span>
     </span>
   ) },
   { key: 'role', header: 'Role', sort: (row) => row.role, cell: (row) => sentence(row.role) },
@@ -87,18 +87,15 @@ export function People() {
   return (
     <>
       <PageHeader title="People" actions={can('invite.internal') && <Button onClick={() => setParams({ new: '1' })}><UserPlus /> Invite</Button>} />
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0 max-md:w-full"><Tabs<View> label="People in this firm" value={view} onChange={(next) => { setQuery(''); setParams({ view: next === 'members' ? null : next }); }} items={[
+      {failed.isError ? <LoadError error={failed.error} what="people" onRetry={() => void failed.refetch()} />
+        : !members.data || !invitations.data ? <LoadingRows label="Loading people" />
+          : <ListSheet
+        search={view !== 'approvals' && <SearchBox label={view === 'members' ? 'Search members' : 'Search invitations'} value={query} onChange={setQuery} />}
+        filters={<Tabs<View> label="People in this firm" value={view} onChange={(next) => { setQuery(''); setParams({ view: next === 'members' ? null : next }); }} items={[
           { value: 'members', label: 'Members', count: joined.length },
           { value: 'invitations', label: 'Invitations', count: sent.filter((row) => row.status === 'sent' || row.status === 'expired').length },
           { value: 'approvals', label: 'Approvals', count: approvals.length, urgent: approvals.some(canDecide) },
-        ]} /></div>
-        {view !== 'approvals' && <SearchBox label={view === 'members' ? 'Search members' : 'Search invitations'} value={query} onChange={setQuery} />}
-      </div>
-
-      {failed.isError ? <LoadError error={failed.error} what="people" onRetry={() => void failed.refetch()} />
-        : !members.data || !invitations.data ? <LoadingRows label="Loading people" />
-          : view === 'members' ? (
+        ]} />}>{view === 'members' ? (
             memberRows.length ? <DataTable caption="Members" columns={memberColumns} rows={memberRows} initialSort={{ key: 'name', descending: false }} actions={(row) => {
               if (!can('member.offboard') || (row.state !== 'active' && row.state !== 'suspended')) return null;
               const lastAdmin = row.role === 'organization_admin' && row.state === 'active' && admins <= 1;
@@ -107,7 +104,7 @@ export function People() {
                 {row.state === 'active' ? <MenuItem danger disabled={lastAdmin} onSelect={() => show({ kind: 'suspend', member: row })}><ShieldOff /> Suspend access</MenuItem>
                   : <MenuItem onSelect={() => show({ kind: 'reactivate', member: row })}><Undo2 /> Restore access</MenuItem>}
               </RowMenu>;
-            }} /> : <Empty title={`No member matches “${query}”`} action={<Button variant="secondary" onClick={() => setQuery('')}>Clear search</Button>} />
+            }} /> : <NoRows title={`No member matches “${query}”`} action={<Button variant="secondary" onClick={() => setQuery('')}>Clear search</Button>} />
           ) : view === 'invitations' ? (
             inviteRows.length ? <DataTable caption="Invitations" columns={invitationColumns} rows={inviteRows} actions={(row) => {
               if (row.status !== 'sent' && row.status !== 'expired') return null;
@@ -120,19 +117,19 @@ export function People() {
                   <MenuItem danger onSelect={() => show({ kind: 'revoke', invitation: row })}><X /> Cancel invitation</MenuItem>
                 </>}
               </RowMenu>;
-            }} /> : query ? <Empty title={`No invitation matches “${query}”`} action={<Button variant="secondary" onClick={() => setQuery('')}>Clear search</Button>} />
-              : <Empty title="No invitations yet">Invite someone and their link shows up here until they join.</Empty>
-          ) : approvals.length === 0 ? <Empty title="Nothing to approve">New Organization Admins and Managing Partners need a second person’s approval. Those requests appear here.</Empty> : (
+            }} /> : query ? <NoRows title={`No invitation matches “${query}”`} action={<Button variant="secondary" onClick={() => setQuery('')}>Clear search</Button>} />
+              : <Empty bare title="No invitations yet">Invite someone and their link shows up here until they join.</Empty>
+          ) : approvals.length === 0 ? <Empty bare title="Nothing to approve">New Organization Admins and Managing Partners need a second person’s approval. Those requests appear here.</Empty> : (
             <ul className="border-t">
               {approvals.map((row) => (
-                <li key={row.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b px-3 py-4">
+                <li key={row.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b px-5 py-4 last:border-b-0 max-md:px-4">
                   <div className="min-w-0"><p className="font-[580] break-all">{row.email}</p><p className="text-sm text-muted">{sentence(row.role)}, asked for by {mine(row) ? 'you' : ownerName(row.approval?.requesterId ?? null) ?? 'a manager'}</p></div>
                   {canDecide(row) ? <div className="flex gap-2"><Button variant="secondary" size="sm" onClick={() => show({ kind: 'reject', invitation: row })}>Reject</Button><Button size="sm" onClick={() => show({ kind: 'approve', invitation: row })}>Approve</Button></div>
                     : <div className="flex items-center gap-3"><p className="text-sm text-muted">Someone else has to approve this</p>{mine(row) && <Button variant="secondary" size="sm" onClick={() => show({ kind: 'revoke', invitation: row })}>Cancel request</Button>}</div>}
                 </li>
               ))}
             </ul>
-          )}
+          )}</ListSheet>}
 
       <InviteDialog open={params.get('new') === '1'} onOpenChange={(next) => setParams({ new: next ? '1' : null })} />
       <ConfirmDialog open={isOpen('suspend')} onOpenChange={(next) => { if (!next) close(); }} danger busy={act.isPending} confirmLabel="Suspend access"

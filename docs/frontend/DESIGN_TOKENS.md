@@ -6,21 +6,24 @@ Values live in `apps/web/app/globals.css`. Components use the token names (`bg-t
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `bg` | #FFFFFF | #111815 | Page |
-| `side` | #F0F5F2 | #0C120F | Sidebar, sign-in background |
-| `sunken` | #F4F7F5 | #18211D | Table header, row hover, empty states |
-| `raised` | #FFFFFF | #1B2520 | Panels, dialogs, menus |
-| `ink` | #17211C | #E8EFEB | Text |
-| `muted` | #55635C | #A3B3AB | Secondary text |
-| `line` | #DDE5E0 | #2B3832 | Dividers |
-| `control` | #7A8981 | #74877D | Borders of inputs and secondary buttons (3:1) |
-| `primary` / `primary-hover` | #0C5C45 / #094A37 | #74D0AC / #90DFBF | Main action, links, current item |
+| `bg` | #EEF2F0 | #0E1512 | The desk behind everything |
+| `sheet` | #FFFFFF | #161F1B | Sheets: lists, forms, records |
+| `sunken` | #F4F7F5 | #1C2722 | Row hover |
+| `raised` | #FFFFFF | #1D2823 | Panels, dialogs, menus |
+| `ink` | #14201A | #E8EFEB | Text |
+| `muted` | #52605A | #A5B5AD | Secondary text |
+| `line` | #DAE2DE | #2A3731 | Dividers and sheet edges |
+| `control` | #76857D | #74877D | Borders of inputs and secondary buttons (3:1) |
+| `primary` / `primary-hover` | #0B5A43 / #084634 | #74D0AC / #90DFBF | Main action, links, current item |
 | `on-primary` | #FFFFFF | #08251A | Text on `primary` |
-| `tint` | #E3F1EA | #18392D | Matter tab, selected choice, finished states |
-| `amber` / `amber-tint` | #8A5300 / #FCF0D8 | #EDB75A / #362910 | Someone needs to act |
+| `tint` | #E2F0E9 | #18392D | Matter tab, selected choice, finished states |
+| `side` | #0A3A2C | #082A20 | Sidebar, phone top bar, sign-in background |
+| `side-ink` / `side-muted` | #F0F7F3 / #ABC9BD | #EAF4EF / #A3C2B5 | Text on `side` |
+| `mark` / `on-mark` | #F3AE2B / #2A1A00 | same | Counts of waiting work, the current menu icon, the sheet in the logo |
+| `amber` / `amber-tint` | #7D4A00 / #FDEECB | #F0BD62 / #382B10 | Someone needs to act |
 | `red` / `red-tint` | #B42318 / #FCE9E7 | #F59A92 / #3E1D1A | Errors, stopped, removes access |
 
-Bottle green is the only brand colour. Amber and red are kept for meaning, never decoration.
+Bottle green and marigold are the brand colours. In the app, marigold, amber and red are kept for meaning, never decoration. Tints of `side-ink` (`bg-side-ink/8`) are the only way to lighten the green shell. Wrap anything on `side` in `on-side`, so the focus ring turns marigold and stays visible.
 
 ## Status
 
@@ -33,7 +36,7 @@ Bottle green is the only brand colour. Amber and red are kept for meaning, never
 | Done | Green | Clear, Accepted, Open |
 | Stopped | Red | Rejected, Suspended |
 
-Normal states stay quiet so that the one needing someone stands out in a long list. A status always has text.
+For an intake request, `Stage` shows the four steps in miniature beside the words. Normal states stay quiet so that the one needing someone stands out in a long list. A status always has text.
 
 ## Type
 
@@ -41,20 +44,21 @@ Anek Latin and Anek Bangla, self-hosted from `@fontsource-variable`. They were d
 
 | Style | Size / line | Setting | Use |
 |---|---|---|---|
-| `text-3xl` | 38 / 42 | `type-title` | Counts, the Matter stamp |
-| `text-2xl` | 28 / 34 | `type-title` | Page title (22 / 28 on phones) |
-| `text-lg` | 18 / 26 | `type-title` | Section, panel and dialog titles |
+| `text-3xl` | 38 / 42 | `type-title` | The Matter stamp |
+| `text-2xl` | 30 / 36 | `type-title` | Page title (`text-xl` on phones) |
+| `text-xl` | 22 / 28 | `type-title` | Page title on phones, counts in a sheet |
+| `text-lg` | 18.5 / 26 | `type-title` | Section, panel and dialog titles |
 | `text-base` | 15.5 / 23 | weight 400, 560 for record names | Body |
 | `text-sm` | 14 / 20 | weight 540 for labels and buttons | Labels, buttons, secondary text |
 | `text-xs` | 13 / 18 | | Status, hints, field notes |
 
-`type-title` is wide (112%) and `type-ref` is narrow (88%) with equal-width digits, for Matter numbers. Sentence case everywhere, no all-caps labels.
+`type-title` is heavy (660) at normal width, only the wordmark is wide (116%), and `type-ref` is narrow (88%) with equal-width digits, for Matter numbers. Sentence case everywhere, no all-caps labels.
 
 ## Shape and depth
 
-- Radius: `rounded-md` for controls, `rounded-lg` for panels and dialogs, full for status and avatars.
+- Radius: `rounded-md` for controls, `rounded-lg` for panels and dialogs, `rounded-xl` for sheets, full for status and avatars.
 - Only things that float have a shadow (`shadow-lift`): menus, dialogs, panels.
-- Lists and tables sit directly on the page with dividers. Do not wrap them in cards.
+- Work sits on white sheets with a thin edge and no shadow. One sheet holds one list or one task; never put a sheet inside a sheet.
 - Control height 40 px, small 32 px; every control is at least 44 px on phones.
 
 ## Theme

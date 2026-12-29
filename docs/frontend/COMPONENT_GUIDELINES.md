@@ -7,23 +7,38 @@
 | `Button` | Any action | `primary` once per view. Starts as `type="button"`; a form's button must say `type="submit"`. Pass `loading` while saving |
 | `Field` with `Input`, `Select`, `Textarea` | Every form control | Always has a visible label. The error replaces the hint and says how to fix it |
 | `ChoiceGroup` | Decisions that matter: conflict result, accept or reject | Nothing is preselected. Each option says what it leads to |
-| `Tabs` | Filtering a list or switching a view | Counts only where they help. Amber count when it is this person's turn |
+| `Tabs` | Filtering a list or switching a view | Counts only where they help. Marigold count when it is this person's turn. The choices wrap on phones |
 | `Panel` | Reading a record or a form of up to a few steps | Slides from the right; full screen on phones |
 | `Dialog` | A short form | One task, up to about four fields |
 | `ConfirmDialog` | Anything that removes access or cannot be undone | The title names the person or record. The button repeats the action, never "OK" |
 | `Menu` | Everything you can do to one row | One `…` button per row. Removing actions come last, in red |
-| `DataTable` | Every list of records | First column names the record and opens it. Becomes a list on phones; mark less useful columns `wideOnly` |
+| `Sheet` | One list or one task on the page | Titled, unless the content names itself. `flush` for rows that run edge to edge |
+| `ListSheet` | A filtered list | Filters and search sit on top of the rows they act on |
+| `DataTable` | Every list of records | Lives in a `ListSheet`. First column names the record and opens it. Becomes a list on phones; mark less useful columns `wideOnly`, and give `phoneCell` where a value needs explaining |
 | `SearchBox` | Filtering a loaded list | Matches every typed word in any order |
 | `Status` | Any state | See `DESIGN_TOKENS.md` |
+| `Stage` | An intake request in a list | Four small steps and the stage in words. Sort by `stageOrder`, not the alphabet |
+| `Parties` | The people in a request or Matter | The two sides face each other |
+| `History` | What happened to a record | Oldest first, with who and when |
+| `Facts` | Label and value pairs | For details that are read, not changed |
 | `MatterTab` | Every mention of a Matter number | The signature of the product. Do not use its shape for anything else |
 | `RouteLine` | The path from request to Matter | Shows where a request is and whether it stopped |
 | `PageHeader` | The top of every firm page | Title, one line of context, up to two actions |
-| `Empty` | Nothing to show | Says why and offers the next step |
+| `Empty` | Nothing to show at all | Says why and offers the next step |
+| `NoRows` | Nothing for this filter | Stays inside the sheet, so the filters remain in reach |
 | `LoadError` | A failed load | Different text for no access, not found, offline and server failure |
 | `LoadingRows`, `Skeleton` | First load | Same shape as what arrives |
+| `AuthFrame` | Sign-in, joining and firm choice | Give it `firm` when the person knows the firm and not Lexora |
 | `notify` | Result of an action | Success leaves by itself. Errors stay until closed |
 
+## Forms
+
+- Keep long answers with `useDraft`, so looking at another record does not lose them. Reset the draft once it is saved.
+- When a form has errors, call `focusFirstInvalid` to move to the first one.
+
 ## Words
+
+The voice is in `BRAND.md`.
 
 - Name the action by what happens: "Suspend access", then "Access suspended".
 - Talk about people and records, not the system: "They lose access straight away".

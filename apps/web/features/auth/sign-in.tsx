@@ -10,6 +10,7 @@ import { Button } from '../../components/ui/button';
 import { Field, Input } from '../../components/ui/field';
 import { login } from '../../lib/auth-api';
 import { selectFirm } from '../../lib/firm-selection';
+import { focusFirstInvalid } from '../../lib/focus-invalid';
 import { firmPath } from '../../lib/navigation';
 import { safeNext } from '../../lib/safe-next';
 import { AuthFrame } from './auth-frame';
@@ -33,14 +34,14 @@ export function SignIn({ sessionEnded = false }: { sessionEnded?: boolean }) {
     },
   });
 
-  function submit(event: FormEvent) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const problems = {
       ...(email.trim() ? {} : { email: 'Enter your email.' }),
       ...(password ? {} : { password: 'Enter your password.' }),
     };
     setMissing(problems);
-    if (Object.keys(problems).length === 0) signIn.mutate();
+    if (Object.keys(problems).length === 0) signIn.mutate(); else focusFirstInvalid(event.currentTarget);
   }
 
   return (

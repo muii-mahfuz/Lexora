@@ -58,7 +58,7 @@ export class InvitationsService {
       await appendAudit(tx, { organizationId: orgId, actorId: identityId, action: 'invitation.created', targetType: 'invitation', targetId: invitation.id, requestId });
       return { invitation, token };
     });
-    if (result.token) await this.delivery.deliver(email, result.token);
+    if (result.token) await this.send(orgId, email, result.token);
     return this.project(result.invitation);
   }
 
@@ -98,6 +98,11 @@ export class InvitationsService {
     };
   }
 
+  private async send(orgId: string, email: string, token: string): Promise<void> {
+    const organization = await this.prisma.organization.findUniqueOrThrow({ where: { id: orgId }, select: { name: true } });
+    await this.delivery.deliver(email, organization.name, token);
+  }
+
   private project(row: { id: string; emailNormalized: string; proposedRole: Role; status: string; expiresAt: Date | null }) {
     return { id: row.id, email: row.emailNormalized, role: row.proposedRole, status: row.status, expiresAt: row.expiresAt };
   }
@@ -128,7 +133,7 @@ export class InvitationsService {
       await appendAudit(tx, { organizationId: orgId, actorId: identityId, action: 'invitation.resent', targetType: 'invitation', targetId: invitationId, requestId });
       return { email: row.emailNormalized, id: row.id, role: row.proposedRole, status: 'sent', expiresAt: new Date(now.getTime() + INVITATION_LIFETIME_MS) };
     });
-    await this.delivery.deliver(result.email, token);
+    await this.send(orgId, result.email, token);
     return result;
   }
 
@@ -161,7 +166,7 @@ export class InvitationsService {
       await appendAudit(tx, { organizationId: orgId, actorId: identityId, action: 'invitation.role_changed', targetType: 'invitation', targetId: invitationId, requestId });
       return { id: row.id, email: row.emailNormalized, role: nextRole, status: privileged ? 'awaiting_approval' : 'sent', expiresAt: token ? new Date(now.getTime() + INVITATION_LIFETIME_MS) : null };
     });
-    if (token) await this.delivery.deliver(result.email, token);
+    if (token) await this.send(orgId, result.email, token);
     return result;
   }
 
@@ -189,7 +194,7 @@ export class InvitationsService {
       await appendAudit(tx, { organizationId: orgId, actorId: identityId, action: 'invitation.approved', targetType: 'invitation', targetId: invitationId, requestId });
       return { email: row.emailNormalized, id: row.id, role: row.proposedRole, status: 'sent', expiresAt };
     });
-    if (result && token) await this.delivery.deliver(result.email, token);
+    if (result && token) await this.send(orgId, result.email, token);
     return result;
   }
 

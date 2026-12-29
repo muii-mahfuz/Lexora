@@ -6,7 +6,7 @@ import { useState } from 'react';
 
 import { DataTable, matchesSearch, SearchBox, type Column } from '../../components/shared/data-table';
 import { MatterTab } from '../../components/shared/matter-tab';
-import { Empty, Facts, LoadError, LoadingRows, PageHeader } from '../../components/shared/page';
+import { Empty, Facts, ListSheet, LoadError, LoadingRows, NoRows, PageHeader } from '../../components/shared/page';
 import { Status } from '../../components/shared/status';
 import { Button } from '../../components/ui/button';
 import { Panel } from '../../components/ui/overlay';
@@ -19,14 +19,13 @@ import { useUrlState } from '../../lib/use-url-state';
 import { AddClient } from './client-form';
 
 const columns: Column<ClientSummary>[] = [
-  { key: 'name', header: 'Name', sort: (row) => row.name, cell: (row) => <span className="font-[560]">{row.name}</span> },
-  { key: 'type', header: 'Type', sort: (row) => row.type, cell: (row) => sentence(row.type) },
+  { key: 'name', header: 'Name', sort: (row) => row.name, cell: (row) => <><span className="block font-[600]">{row.name}</span><span className="block text-sm text-muted">{sentence(row.type)}</span></> },
   { key: 'contact', header: 'Contact', className: 'max-w-72 truncate', cell: (row) => row.email ?? row.phone ?? '' },
   { key: 'status', header: 'Status', sort: (row) => row.status, cell: (row) => <Status value={row.status} /> },
 ];
 
 function ClientPanel({ client, onClose }: { client: ClientSummary | undefined; onClose: () => void }) {
-  const { orgId } = useFirm();
+  const { orgId, can } = useFirm();
   const intakes = useIntakes(); const matters = useMatters();
   // Keeps the content in place while the panel slides away.
   const [last, setLast] = useState(client);
@@ -35,7 +34,8 @@ function ClientPanel({ client, onClose }: { client: ClientSummary | undefined; o
   const requests = intakes.data?.filter((row) => row.clientId === shown?.id) ?? [];
   const files = matters.data?.filter((row) => row.clientId === shown?.id) ?? [];
   return (
-    <Panel open={Boolean(client)} onOpenChange={(open) => { if (!open) onClose(); }} title={shown?.name ?? ''} description={shown && `${sentence(shown.type)}, added ${formatDate(shown.createdAt)}`}>
+    <Panel open={Boolean(client)} onOpenChange={(open) => { if (!open) onClose(); }} title={shown?.name ?? ''} description={shown && `${sentence(shown.type)}, added ${formatDate(shown.createdAt)}`}
+      footer={shown && can('intake.register') && <Button asChild variant="secondary"><Link href={firmPath(orgId, `/intake?new=1&client=${shown.id}`)}><Plus /> New request for this client</Link></Button>}>
       {shown && (
         <div className="grid gap-8">
           <Facts items={[
@@ -62,10 +62,16 @@ function ClientPanel({ client, onClose }: { client: ClientSummary | undefined; o
 }
 
 export function ClientList() {
-  const clients = useClients();
+  const clients = useClients(); const matters = useMatters();
   const [params, setParams] = useUrlState();
   const [query, setQuery] = useState('');
   const rows = clients.data?.filter((row) => matchesSearch(query, row.name, row.email, row.phone)) ?? [];
+  const openMatters = (id: string) => matters.data?.filter((row) => row.clientId === id && row.state === 'open').length ?? 0;
+  const shown = matters.data ? columns.toSpliced(2, 0, {
+    key: 'matters', header: 'Open Matters', sort: (row) => openMatters(row.id),
+    phoneCell: (row) => openMatters(row.id) > 0 && (openMatters(row.id) === 1 ? '1 open Matter' : `${openMatters(row.id)} open Matters`),
+    cell: (row) => <span className="tabular-nums">{openMatters(row.id) || <span className="text-muted">None</span>}</span>,
+  }) : columns;
   const add = <Button onClick={() => setParams({ new: '1' })}><Plus /> Add client</Button>;
   return (
     <>
@@ -73,11 +79,10 @@ export function ClientList() {
       {clients.isError ? <LoadError error={clients.error} what="clients" onRetry={() => void clients.refetch()} />
         : !clients.data ? <LoadingRows label="Loading clients" />
           : clients.data.length === 0 ? <Empty title="Add your first client" action={add}>Every intake request belongs to a client, and conflict checks search this list.</Empty>
-            : <>
-              <div className="mb-4"><SearchBox label="Search clients" value={query} onChange={setQuery} /></div>
-              {rows.length ? <DataTable caption="Clients" columns={columns} rows={rows} initialSort={{ key: 'name', descending: false }} onOpen={(row) => setParams({ client: row.id }, { push: true })} />
-                : <Empty title={`No client matches “${query}”`} action={<Button variant="secondary" onClick={() => setQuery('')}>Clear search</Button>} />}
-            </>}
+            : <ListSheet search={<SearchBox label="Search clients" value={query} onChange={setQuery} />}>
+              {rows.length ? <DataTable caption="Clients" columns={shown} rows={rows} initialSort={{ key: 'name', descending: false }} onOpen={(row) => setParams({ client: row.id }, { push: true })} />
+                : <NoRows title={`No client matches “${query}”`} action={<Button variant="secondary" onClick={() => setQuery('')}>Clear search</Button>} />}
+            </ListSheet>}
       <ClientPanel client={clients.data?.find((row) => row.id === params.get('client'))} onClose={() => setParams({ client: null })} />
       <AddClient open={params.get('new') === '1'} onOpenChange={(open) => setParams({ new: open ? '1' : null })} />
     </>

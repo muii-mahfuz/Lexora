@@ -5,7 +5,7 @@ import { useId, type ReactNode } from 'react';
 
 import { cn } from '../../lib/cn';
 
-/** Filters a list or switches a view. The underline glides to the chosen tab. */
+/** Filters a list or switches a view. On phones the choices wrap, so none is hidden off screen. */
 export function Tabs<T extends string>({ label, value, onChange, items }: {
   label: string;
   value: T;
@@ -14,19 +14,19 @@ export function Tabs<T extends string>({ label, value, onChange, items }: {
 }) {
   const id = useId();
   return (
-    <div role="group" aria-label={label} className="-mx-1 flex gap-1 overflow-x-auto border-b px-1 [scrollbar-width:none]">
+    <div role="group" aria-label={label} className="flex flex-wrap gap-1">
       {items.map((item) => {
         const current = item.value === value;
         return (
           <button key={item.value} type="button" aria-pressed={current} onClick={() => onChange(item.value)} className={cn(
-            'relative flex h-11 shrink-0 items-center gap-2 rounded-t-md px-3 text-sm transition-colors duration-120 focus-visible:-outline-offset-2',
-            current ? 'font-[560] text-ink' : 'text-muted hover:text-ink',
+            'relative flex h-10 items-center gap-2 rounded-md px-3 text-sm transition-colors duration-120 max-md:h-11',
+            current ? 'font-[600] text-primary' : 'text-muted hover:bg-sunken hover:text-ink',
           )}>
-            {item.label}
+            {current && <motion.span layoutId={`${id}-pill`} className="absolute inset-0 rounded-md bg-tint" transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }} />}
+            <span className="relative">{item.label}</span>
             {item.count !== undefined && item.count > 0 && (
-              <span className={cn('min-w-5 rounded-full px-1.5 text-center text-xs leading-5 tabular-nums', item.urgent ? 'bg-amber-tint text-amber' : 'bg-ink/8')}>{item.count}</span>
+              <span className={cn('relative tabular-nums', item.urgent && 'min-w-5 rounded-full bg-mark px-1.5 text-center text-xs leading-5 font-[600] text-on-mark')}>{item.count}</span>
             )}
-            {current && <motion.span layoutId={`${id}-line`} className="absolute inset-x-1 -bottom-px h-0.5 bg-primary" transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }} />}
           </button>
         );
       })}

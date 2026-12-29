@@ -2,12 +2,14 @@ import { Injectable } from '@nestjs/common';
 
 export interface InvitationMessage {
   to: string;
+  /** The firm leads its own invitation; Lexora only signs it. */
+  organizationName: string;
   url: string;
   createdAt: string;
 }
 
 export interface InvitationDelivery {
-  deliver(to: string, token: string): Promise<void>;
+  deliver(to: string, organizationName: string, token: string): Promise<void>;
   listFor(email: string): InvitationMessage[];
 }
 
@@ -15,7 +17,7 @@ export interface InvitationDelivery {
 export class LocalInvitationDelivery implements InvitationDelivery {
   private readonly messages: InvitationMessage[] = [];
 
-  async deliver(to: string, token: string): Promise<void> {
+  async deliver(to: string, organizationName: string, token: string): Promise<void> {
     if (process.env.NODE_ENV === 'production') {
       throw new Error('Local invitation delivery is disabled in production.');
     }
@@ -26,6 +28,7 @@ export class LocalInvitationDelivery implements InvitationDelivery {
     }
     this.messages.unshift({
       to,
+      organizationName,
       url: `${origin}/invitations/accept?token=${encodeURIComponent(token)}`,
       createdAt: new Date().toISOString(),
     });
