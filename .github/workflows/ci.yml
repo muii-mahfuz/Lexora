@@ -40,6 +40,8 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      - name: Load the full demo data for the browser tests
+        run: pnpm db:seed:demo
       - run: pnpm build
       - run: pnpm --filter @lexora/web exec playwright install --with-deps chromium
       - run: pnpm test:e2e

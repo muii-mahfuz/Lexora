@@ -14,6 +14,12 @@ Needs Node 22, pnpm and Docker. The local browser uses Next's HTTPS development 
 
 Seeded demo accounts use `LexoraDevPass1!` unless `SEED_DEV_PASSWORD` is set in `.env`. These fixtures are for local development only. For a two-firm chooser demo, sign in as `lawyer.shared@lexora.test`.
 
+`pnpm db:seed` creates only the accounts and a few records. For a firm that looks in use, also run:
+
+    pnpm db:seed:demo
+
+It adds staff, invitations, clients, intake requests at every stage and Matters to both firms, with audit entries. It is safe to repeat, works while `pnpm dev` is running, and refuses to run in production. The On hold and Closed Matters come only from this data, because no screen changes a Matter's state yet.
+
 Web: https://localhost:3000. API health: http://localhost:4000/api/v1/health. Browser API calls use the Next same-origin proxy at `/api/v1`.
 
 The operator commands below work while `pnpm dev` is running, in a second terminal. They need `pnpm db:seed` to have run once. On Windows, stop `pnpm dev` before running `pnpm db:seed`, `pnpm build` or `pnpm typecheck`, because the running API locks the Prisma engine file they replace.
