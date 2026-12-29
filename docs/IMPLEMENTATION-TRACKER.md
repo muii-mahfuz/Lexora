@@ -58,6 +58,10 @@ The final isolated checks passed 59 API and 2 web tests on Member 1, and 94 API 
 - Malformed IDs return 403 or 404 instead of 500.
 - The conflict check keeps Bangla vowel signs. Run `pnpm db:renormalize-names` once on existing databases.
 
+### Full demo data — 2026-12-29
+
+- `pnpm db:seed:demo` fills both firms with records at every stage of the features built so far. No schema change. CI loads it before the browser tests.
+
 ### Frontend redesign — 2026-12-26
 
 - Every screen rebuilt on Tailwind and shared components, with dark mode, phone layouts, search and motion. See `docs/frontend/`.
