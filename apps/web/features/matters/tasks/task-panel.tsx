@@ -12,7 +12,7 @@ import { Field, Input, Select } from '../../../components/ui/field';
 import { Panel } from '../../../components/ui/overlay';
 import { createTasksApi, type Task, type TaskStatus } from '../../../lib/api/tasks-api';
 import { cn } from '../../../lib/cn';
-import { formatDay } from '../../../lib/due';
+import { daysUntil, formatDay } from '../../../lib/due';
 import { useFirm } from '../../../lib/firm-context';
 import { formatDate, sentence } from '../../../lib/format';
 import { useNotes } from '../../../lib/queries';
@@ -83,12 +83,12 @@ export function TaskPanel({ task, canWork, onClose, onEdit }: { task: Task | und
   if (!shown) return null;
   const open = shown.status === 'todo' || shown.status === 'in_progress';
   return (
-    <Panel open={Boolean(task)} onOpenChange={(next) => { if (!next) onClose(); }} title={shown.title} description={`Added by ${shown.creator.name} on ${formatDate(shown.createdAt)}`}
+    <Panel reading open={Boolean(task)} onOpenChange={(next) => { if (!next) onClose(); }} title={shown.title} description={`Added by ${shown.creator.name} on ${formatDate(shown.createdAt)}`}
       footer={canWork ? <><span /><Button variant="secondary" onClick={onEdit}><Pencil /> Edit task</Button></> : undefined}>
       <div className="grid gap-7">
         <Facts className="grid-cols-2 gap-x-6" items={[
           { label: 'Who will do it', value: shown.assignee.name },
-          { label: 'Due', value: open ? <span className="grid"><Due day={shown.dueOn} />{formatDay(shown.dueOn)}</span> : formatDay(shown.dueOn) },
+          { label: 'Due', value: open ? <span className="grid"><Due day={shown.dueOn} />{daysUntil(shown.dueOn) < 2 && formatDay(shown.dueOn)}</span> : formatDay(shown.dueOn) },
           { label: 'Priority', value: sentence(shown.priority) },
           !canWork && { label: 'Status', value: <Status value={shown.status} /> },
           Boolean(shown.completedAt) && { label: 'Done on', value: formatDate(shown.completedAt!) },

@@ -24,7 +24,7 @@ export function EventPanel({ matterId, event, canWork, onClose, onEdit }: { matt
   if (!shown) return null;
   const away = describeDay(dhakaParts(shown.startsAt).date).toLowerCase();
   return (
-    <Panel open={Boolean(event)} onOpenChange={(next) => { if (!next) onClose(); }} title={shown.title} description={`${sentence(shown.kind)}, added by ${shown.creator.name} on ${formatDate(shown.createdAt)}`}
+    <Panel reading open={Boolean(event)} onOpenChange={(next) => { if (!next) onClose(); }} title={shown.title} description={`${sentence(shown.kind)}, added by ${shown.creator.name} on ${formatDate(shown.createdAt)}`}
       footer={canWork ? <><span /><Button variant="secondary" onClick={onEdit}><Pencil /> Edit {shown.kind}</Button></> : undefined}>
       <div className="grid gap-7">
         <Facts items={[
