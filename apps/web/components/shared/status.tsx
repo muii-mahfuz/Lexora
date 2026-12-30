@@ -34,6 +34,9 @@ const statuses: Record<string, { label?: string; tone: Tone }> = {
   in_progress: { tone: 'plain' },
   done: { tone: 'done' },
   cancelled: { tone: 'plain' },
+  scheduled: { tone: 'plain' },
+  completed: { tone: 'done' },
+  missed: { tone: 'stopped' },
 };
 
 const tones: Record<Tone, string> = {

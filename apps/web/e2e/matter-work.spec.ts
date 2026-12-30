@@ -63,6 +63,41 @@ test('a lawyer adds a task, ticks its steps, finishes it and takes that back', a
   await expect(row.getByText(/^Done /u)).toBeVisible();
 });
 
+test('a lawyer adds a case together with its first hearing, then records how it went', async ({ page }) => {
+  const title = unique('First hearing');
+  const courtCase = unique('Yasmin v. Hossain');
+  await signIn(page, 'lawyer.shared@lexora.test', SEED);
+  await page.goto('/firms');
+  await openMatter(page, 'Savar land partition', 'court-dates');
+  await page.getByRole('button', { name: 'Add date' }).click();
+  const form = page.getByRole('dialog');
+  await form.getByRole('radio', { name: /^Hearing/u }).check();
+  await form.getByLabel('Case', { exact: true }).selectOption('');
+  await form.getByLabel('What it is about').fill(title);
+  await form.getByLabel('Day').fill('2020-01-14');
+  await form.getByLabel('Time').fill('10:30');
+  await form.getByRole('button', { name: 'Add hearing' }).click();
+  await expect(form.getByText('A hearing needs a case.', { exact: false })).toBeVisible();
+  await form.getByLabel('Case', { exact: true }).selectOption('Add a new case');
+  await form.getByLabel('Case name').fill(courtCase);
+  await form.getByLabel('Court', { exact: true }).fill('Savar Assistant Judge Court');
+  await form.getByLabel('Case number').fill('TS 12/2027');
+  await expectAccessible(page);
+  await form.getByRole('button', { name: 'Add hearing' }).click();
+
+  const day = page.getByRole('region', { name: /^Tuesday 14 January 2020/u });
+  const row = day.getByRole('listitem').filter({ hasText: title });
+  await expect(row).toContainText('10:30 am');
+  await expect(row).toContainText('How did it go?');
+  await expect(page.getByRole('region', { name: 'Cases' }).getByText(courtCase)).toBeVisible();
+  await row.getByRole('button', { name: title }).click();
+  await page.getByRole('dialog').getByLabel('Status').selectOption('completed');
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  await expect(row).toHaveCount(0);
+  await page.getByRole('button', { name: /^Past/u }).click();
+  await expect(row).toContainText('Completed');
+});
+
 test('a Closed Matter can be read but not changed', async ({ page }) => {
   await signIn(page, 'partner.a@lexora.test', SEED);
   await openMatter(page, CLOSED, 'tasks');
@@ -75,7 +110,7 @@ for (const theme of ['light', 'dark'] as const) {
     const page = await (await browser.newContext({ colorScheme: theme, viewport: { width: 320, height: 640 } })).newPage();
     await signIn(page, 'partner.a@lexora.test', SEED);
     const url = await openMatter(page, 'Savar land partition');
-    for (const tab of ['tasks', 'tasks?new=1']) {
+    for (const tab of ['tasks', 'tasks?new=1', 'court-dates', 'court-dates?new=case', 'court-dates?new=date']) {
       await page.goto(`${url}/${tab}`);
       await page.waitForLoadState('networkidle');
       await expectAccessible(page);

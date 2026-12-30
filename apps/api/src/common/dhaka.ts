@@ -14,3 +14,8 @@ export function endOfDhakaDay(date: string): Date | null {
   const end = new Date(`${date}T23:59:59.999${OFFSET}`);
   return !Number.isNaN(end.getTime()) && dhakaDate(end) === date ? end : null;
 }
+
+/** A clock time in Dhaka as a moment, or null when the day or the time (24-hour HH:MM) is not real. */
+export function dhakaTime(date: string, time: string): Date | null {
+  return endOfDhakaDay(date) && /^([01]\d|2[0-3]):[0-5]\d$/u.test(time) ? new Date(`${date}T${time}:00${OFFSET}`) : null;
+}

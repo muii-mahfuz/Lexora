@@ -1,9 +1,10 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { createClientsIntakeApi } from './api/intake-api';
 import { getMatter, listMatters } from './api/matters-api';
+import { createCourtDatesApi } from './api/court-dates-api';
 import { createTasksApi } from './api/tasks-api';
 import { listInvitations, listMembers } from './api/people-api';
 import { useFirm } from './firm-context';
@@ -17,6 +18,8 @@ export const keys = {
   matters: (orgId: string) => [orgId, 'matters'] as const,
   matter: (orgId: string, id: string) => [orgId, 'matters', id] as const,
   tasks: (orgId: string, matterId: string) => [orgId, 'matters', matterId, 'tasks'] as const,
+  cases: (orgId: string, matterId: string) => [orgId, 'matters', matterId, 'cases'] as const,
+  events: (orgId: string, matterId: string) => [orgId, 'matters', matterId, 'events'] as const,
   members: (orgId: string) => [orgId, 'members'] as const,
   invitations: (orgId: string) => [orgId, 'invitations'] as const,
 };
@@ -54,6 +57,22 @@ export function useMatterWork(id: string) {
 export function useTasks(matterId: string) {
   const { orgId } = useFirm();
   return useQuery({ queryKey: keys.tasks(orgId, matterId), queryFn: () => createTasksApi(orgId, matterId).list() });
+}
+export function useCases(matterId: string) {
+  const { orgId } = useFirm();
+  return useQuery({ queryKey: keys.cases(orgId, matterId), queryFn: () => createCourtDatesApi(orgId, matterId).listCases() });
+}
+export function useEvents(matterId: string) {
+  const { orgId } = useFirm();
+  return useQuery({ queryKey: keys.events(orgId, matterId), queryFn: () => createCourtDatesApi(orgId, matterId).listEvents() });
+}
+/** Puts the record the server returned in place of the old one, so every view of the list agrees at once. */
+export function useSaveInList<T extends { id: string }>(key: readonly string[], order: (a: T, b: T) => number) {
+  const cache = useQueryClient();
+  return async (saved: T) => {
+    await cache.cancelQueries({ queryKey: key });
+    cache.setQueryData<T[]>(key, (now) => now && [...now.filter((row) => row.id !== saved.id), saved].sort(order));
+  };
 }
 export function useMembers() {
   const { orgId, can } = useFirm();

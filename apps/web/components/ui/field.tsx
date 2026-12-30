@@ -75,3 +75,31 @@ export function ChoiceGroup<T extends string>({ label, name, value, onChange, op
     </fieldset>
   );
 }
+
+/** Picks one or more people or things from a short list. */
+export function CheckGroup({ label, hint, value, onChange, options, error }: {
+  label: string;
+  hint?: string;
+  value: string[];
+  onChange: (value: string[]) => void;
+  options: Array<{ value: string; label: string }>;
+  error?: string;
+}) {
+  const id = useId();
+  const note = error ?? hint;
+  return (
+    <fieldset data-invalid={error ? '' : undefined} aria-describedby={note ? `${id}-note` : undefined}>
+      <legend className="mb-1.5 text-sm font-[540]">{label}</legend>
+      <div className={cn('divide-y overflow-clip rounded-md border', error ? 'border-red' : 'border-control')}>
+        {options.map((option) => (
+          <label key={option.value} className="flex min-h-10 cursor-pointer items-center gap-3 px-3.5 transition-colors duration-120 hover:bg-sunken has-focus-visible:bg-sunken max-md:min-h-11">
+            <input type="checkbox" checked={value.includes(option.value)} className="size-[18px] shrink-0 accent-primary"
+              onChange={(event) => onChange(event.target.checked ? [...value, option.value] : value.filter((item) => item !== option.value))} />
+            <span className="min-w-0 py-2 break-words">{option.label}</span>
+          </label>
+        ))}
+      </div>
+      {note && <p id={`${id}-note`} role={error ? 'alert' : undefined} className={cn('mt-1.5 text-xs', error ? 'text-red' : 'text-muted')}>{note}</p>}
+    </fieldset>
+  );
+}
