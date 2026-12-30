@@ -2,9 +2,10 @@ import { Injectable } from '@nestjs/common';
 import type { Prisma, TaskPriority, TaskStatus } from '@prisma/client';
 
 import type { MatterRequestAccess } from '../access/access-guard';
-import { auditWork, holdOpenMatter, teamAmong } from '../access/matter-scope';
+import type { Actor } from '../access/access-policy';
+import { auditWork, holdOpenMatter, teamAmong, visibleMatters } from '../access/matter-scope';
 import { dhakaDate } from '../common/dhaka';
-import { personSelect, toPerson, type Person } from '../common/person';
+import { matterNameSelect, personSelect, toPerson, type MatterName, type Person } from '../common/person';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { conflict, invalid, missing, recordId } from '../common/problem';
 import { notify } from '../notifications/notify';
@@ -47,6 +48,16 @@ export class TasksService {
       orderBy: [{ dueAt: 'asc' }, { createdAt: 'asc' }],
     });
     return rows.map(toView);
+  }
+
+  /** Open tasks of every Matter this person can open. A Closed Matter has no work left to do. */
+  async listOpen(actor: Actor): Promise<Array<TaskView & { matter: MatterName }>> {
+    const rows = await this.prisma.task.findMany({
+      where: { organizationId: actor.organizationId, status: { in: ['todo', 'in_progress'] }, matter: { ...visibleMatters(actor), state: { not: 'closed' } } },
+      select: { ...taskSelect, matter: matterNameSelect },
+      orderBy: [{ dueAt: 'asc' }, { createdAt: 'asc' }],
+    });
+    return rows.map(({ matter, ...task }) => ({ ...toView(task), matter }));
   }
 
   async create(access: MatterRequestAccess, { checklist, ...input }: TaskInput & { checklist: string[] }): Promise<TaskView> {

@@ -4,7 +4,7 @@ import { expectAccessible, signIn } from './helpers';
 
 const firm = '/orgs/11111111-1111-4111-8111-111111111111';
 const SEED = 'LexoraDevPass1!';
-const partnerPages = ['', '/intake', '/intake?new=1', '/intake/13000000-0000-4000-8000-000000000001', '/intake/13000000-0000-4000-8000-000000000002', '/matters', '/clients', '/clients?client=12000000-0000-4000-8000-000000000001', '/members', '/members?new=1', '/members?view=approvals'];
+const partnerPages = ['', '/intake', '/intake?new=1', '/intake/13000000-0000-4000-8000-000000000001', '/intake/13000000-0000-4000-8000-000000000002', '/matters', '/clients', '/clients?client=12000000-0000-4000-8000-000000000001', '/members', '/members?new=1', '/members?view=approvals', '/tasks', '/tasks?view=everyone', '/calendar', '/calendar?kind=hearing&mine=1&from=2020-01-01'];
 
 for (const theme of ['light', 'dark'] as const) {
   test(`every page meets WCAG AA in ${theme} mode`, async ({ browser }) => {
@@ -49,9 +49,15 @@ test('no page scrolls sideways on a small phone', async ({ browser }) => {
 test('the phone tab bar moves between sections and the account menu signs out', async ({ browser }) => {
   const page = await (await browser.newContext({ viewport: { width: 375, height: 720 } })).newPage();
   await signIn(page, 'partner.a@lexora.test', SEED);
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Clients' }).click();
+  const tabs = page.getByRole('navigation', { name: 'Main' });
+  await tabs.getByRole('link', { name: 'Tasks' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tasks');
+  await expect(tabs.getByRole('link', { name: 'Tasks' })).toHaveAttribute('aria-current', 'page');
+  // A phone has room for five places, so the rest open from More.
+  await tabs.getByRole('button', { name: /^More/u }).click();
+  await page.getByRole('menuitem', { name: 'Clients' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Clients');
-  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Clients' })).toHaveAttribute('aria-current', 'page');
+  await expect(tabs.getByRole('button', { name: 'More, now in Clients' })).toBeVisible();
   await page.getByRole('button', { name: /^Account:/u }).click();
   await page.getByRole('menuitem', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/\/login$/u);

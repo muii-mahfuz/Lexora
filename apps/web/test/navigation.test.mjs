@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { firmSections, isCurrentSection } from '../lib/navigation.ts';
+import { firmSections, isCurrentSection, phoneSections } from '../lib/navigation.ts';
 import { safeNext } from '../lib/safe-next.ts';
 import { formatRelative, initials, sentence } from '../lib/format.ts';
 
@@ -10,10 +10,16 @@ const labels = (permissions) => firmSections('firm', permissions).map((section) 
 test('menu shows only sections the returned permissions allow', () => {
   assert.deepEqual(
     labels(['intake.register', 'matter.view', 'client.manage', 'invitation.manage']),
-    ['Overview', 'Intake', 'Matters', 'Clients', 'People'],
+    ['Overview', 'Intake', 'Matters', 'Tasks', 'Calendar', 'Clients', 'People'],
   );
-  assert.deepEqual(labels(['matter.view']), ['Overview', 'Matters']);
+  assert.deepEqual(labels(['matter.view']), ['Overview', 'Matters', 'Tasks', 'Calendar']);
   assert.deepEqual(labels([]), ['Overview']);
+});
+
+test('a phone shows five places at most, and the fifth opens the rest', () => {
+  const split = (permissions) => { const { shown, more } = phoneSections(firmSections('firm', permissions)); return [shown.map((item) => item.label), more.map((item) => item.label)]; };
+  assert.deepEqual(split(['matter.view']), [['Overview', 'Matters', 'Tasks', 'Calendar'], []]);
+  assert.deepEqual(split(['intake.register', 'matter.view', 'client.manage', 'invitation.manage']), [['Overview', 'Intake', 'Matters', 'Tasks'], ['Calendar', 'Clients', 'People']]);
 });
 
 test('a section stays current on its detail pages only', () => {

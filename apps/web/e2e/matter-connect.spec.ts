@@ -148,3 +148,78 @@ test('the timeline shows what happened and opens it, without naming a restricted
     await expect(farhan.getByText(name)).toHaveCount(0);
   }
 });
+
+test('tasks and court dates of every Matter come together in Tasks, Calendar and Overview', async ({ browser }) => {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date());
+  const later = (days: number) => new Date(Date.parse(`${today}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+  const mine = unique('Sign the power of attorney'); const theirs = unique('Scan the receipts'); const meeting = unique('Call with the client'); const past = unique('Visit to the port');
+  const sadia = await as(browser, 'sadia.rahman');
+  const url = await openMatter(sadia, DEMURRAGE);
+  for (const [title, who, due] of [[mine, 'Sadia Rahman', today], [theirs, 'Farhan Counsel', later(2)]] as const) {
+    await sadia.goto(`${url}/tasks?new=1`);
+    const form = sadia.getByRole('dialog');
+    await form.getByLabel('What needs doing').fill(title);
+    await form.getByLabel('Who will do it').selectOption(who);
+    await form.getByLabel('Due on').fill(due);
+    await form.getByRole('button', { name: 'Add task' }).click();
+    await expect(form).toHaveCount(0);
+  }
+  for (const [title, day] of [[meeting, later(3)], [past, later(-3)]] as const) {
+    await sadia.goto(`${url}/court-dates?new=date`);
+    const form = sadia.getByRole('dialog');
+    await form.getByRole('radio', { name: /^Meeting/u }).check();
+    await form.getByLabel('What it is about').fill(title);
+    await form.getByLabel('Day').fill(day);
+    await form.getByLabel('Time').fill('16:00');
+    await form.getByRole('checkbox', { name: /^Sadia Rahman/u }).check();
+    await form.getByRole('button', { name: 'Add meeting' }).click();
+    await expect(form).toHaveCount(0);
+  }
+
+  // Overview asks for what is due today and for the meeting nobody wrote up.
+  await sadia.goto(firm);
+  const waiting = sadia.getByRole('list', { name: 'Waiting for you' });
+  const more = sadia.getByRole('button', { name: /^Show all/u });
+  await expect(waiting).toBeVisible();
+  if (await more.isVisible()) await more.click();
+  await expect(waiting.getByRole('listitem').filter({ hasText: mine })).toContainText('Due today');
+  await expectAccessible(sadia);
+  await waiting.getByRole('link').filter({ hasText: past }).click();
+  await sadia.getByRole('dialog').getByLabel('Status').selectOption('completed');
+  await expect(sadia.getByText('Undo')).toBeVisible();
+  await sadia.goto(firm);
+  await expect(waiting).toBeVisible();
+  await expect(waiting.getByText(past)).toHaveCount(0);
+
+  // Tasks shows mine first. One tick finishes a task, and Undo takes it back.
+  const main = sadia.getByRole('navigation', { name: 'Main' });
+  await main.getByRole('link', { name: 'Tasks' }).click();
+  const row = sadia.getByRole('list', { name: 'Tasks' }).getByRole('listitem').filter({ hasText: mine });
+  await expect(row).toContainText(DEMURRAGE);
+  await expect(sadia.getByText(theirs)).toHaveCount(0);
+  await row.getByRole('checkbox').click();
+  await expect(row).toHaveCount(0);
+  await sadia.getByRole('button', { name: 'Undo' }).click();
+  await expect(row).toBeVisible();
+  await row.getByRole('checkbox').click();
+  await expect(row).toHaveCount(0);
+  await sadia.getByRole('button', { name: /^Everyone/u }).click();
+  await sadia.getByRole('link', { name: theirs }).click();
+  await expect(sadia.getByRole('dialog').getByRole('heading', { name: theirs })).toBeVisible();
+
+  // Calendar keeps its view in the address and leads back to the date.
+  await sadia.goto(`${firm}/calendar`);
+  const date = sadia.getByRole('main').getByRole('listitem').filter({ hasText: meeting });
+  await expect(date).toContainText('4:00 pm');
+  await sadia.getByRole('button', { name: 'Hearings' }).click();
+  await expect(date).toHaveCount(0);
+  await sadia.getByRole('button', { name: 'Meetings' }).click();
+  await sadia.getByRole('button', { name: 'Only mine' }).click();
+  await expect(sadia).toHaveURL(/kind=meeting&mine=1/u);
+  await expect(date).toBeVisible();
+  await sadia.getByRole('button', { name: 'Later 30 days' }).click();
+  await expect(date).toHaveCount(0);
+  await sadia.getByRole('button', { name: 'Back to today' }).click();
+  await date.getByRole('link').click();
+  await expect(sadia.getByRole('dialog').getByRole('heading', { name: meeting })).toBeVisible();
+});

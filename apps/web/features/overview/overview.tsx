@@ -2,17 +2,25 @@
 
 import { ArrowRight, TriangleAlert } from 'lucide-react';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { MatterTab } from '../../components/shared/matter-tab';
 import { Empty, LoadError, LoadingRows, PageHeader, Sheet } from '../../components/shared/page';
 import { Status } from '../../components/shared/status';
+import { Button } from '../../components/ui/button';
 import type { MatterRow } from '../../lib/api/matters-api';
 import { useFirm } from '../../lib/firm-context';
 import { formatDate, formatRelative, sentence } from '../../lib/format';
+import { daysUntil, todayInDhaka } from '../../lib/due';
 import { firmPath } from '../../lib/navigation';
-import { useIntakes, useInvitations, useMatters, useMembers } from '../../lib/queries';
+import { useFirmTasks, useIntakes, useInvitations, useMatters, useMembers, useNearDates } from '../../lib/queries';
 import { waitingFor, type Waiting } from '../../lib/waiting';
+import { DateRow } from '../calendar/date-row';
+import { FirmTaskRow } from '../tasks/firm-task-row';
+
+/** How many rows a section shows before its full page takes over. */
+const SHOWN = 5;
+const SHOWN_WAITING = 8;
 
 function WaitingRow({ item, href }: { item: Waiting; href: string }) {
   return (
@@ -20,8 +28,8 @@ function WaitingRow({ item, href }: { item: Waiting; href: string }) {
       <Link href={href} className="group flex min-h-17 items-center gap-4 px-6 py-3 transition-colors duration-120 hover:bg-sunken focus-visible:-outline-offset-2 max-md:px-4">
         <span className="min-w-0 flex-1">
           <span className="block font-[600] break-words">{item.title}</span>
-          <span className={`flex items-start gap-1.5 text-sm ${item.conflict ? 'text-amber' : 'text-muted'}`}>
-            {item.conflict && <TriangleAlert className="mt-[3px] size-3.5 shrink-0" aria-hidden="true" />}
+          <span className={`flex items-start gap-1.5 text-sm ${item.alert ? 'text-amber' : 'text-muted'}`}>
+            {item.alert && <TriangleAlert className="mt-[3px] size-3.5 shrink-0" aria-hidden="true" />}
             <span>{item.detail}{item.since && ` ${formatRelative(item.since)}`}</span>
           </span>
         </span>
@@ -69,13 +77,14 @@ function Workload({ matters }: { matters: MatterRow[] }) {
 
 export function Overview() {
   const { orgId, firm, can } = useFirm();
-  const intakes = useIntakes(); const matters = useMatters(); const invitations = useInvitations(); const members = useMembers();
+  const [all, setAll] = useState(false);
+  const intakes = useIntakes(); const matters = useMatters(); const invitations = useInvitations(); const members = useMembers(); const tasks = useFirmTasks(); const dates = useNearDates();
   const path = (rest: string) => firmPath(orgId, rest);
-  const used = [intakes, matters, invitations, members].filter((query) => query.isEnabled);
+  const used = [intakes, matters, invitations, members, tasks, dates].filter((query) => query.isEnabled);
   const failed = used.find((query) => query.isError);
   const loading = used.some((query) => query.isPending);
 
-  const waiting = waitingFor({ intakes: intakes.data, invitations: invitations.data, can, membershipId: firm.membershipId });
+  const waiting = waitingFor({ intakes: intakes.data, invitations: invitations.data, tasks: tasks.data, dates: dates.data, can, membershipId: firm.membershipId });
   const count = (state: string) => intakes.data?.filter((row) => row.state === state).length ?? 0;
   const invited = (status: string) => invitations.data?.filter((row) => row.status === status).length ?? 0;
   const openMatters = matters.data?.filter((row) => row.state === 'open') ?? [];
@@ -85,20 +94,29 @@ export function Overview() {
   let title: ReactNode = 'Overview';
   let detail: ReactNode;
   if (!loading && !failed && !nothingBuilt) {
-    if (lawyerView) title = openMatters.length === 1 ? 'You have 1 open Matter' : openMatters.length ? `You have ${openMatters.length} open Matters` : 'No open Matters yet';
-    else title = waiting.length === 0 ? 'Nothing is waiting for you' : waiting.length === 1 ? '1 thing needs you' : `${waiting.length} things need you`;
-    if (!lawyerView && waiting.length === 0) detail = 'New requests and approvals appear here as they come in.';
+    title = waiting.length === 0 ? 'Nothing is waiting for you' : waiting.length === 1 ? '1 thing needs you' : `${waiting.length} things need you`;
+    if (lawyerView) detail = openMatters.length ? `You have ${openMatters.length} open ${openMatters.length === 1 ? 'Matter' : 'Matters'}.` : undefined;
+    else if (waiting.length === 0) detail = 'New requests and approvals appear here as they come in.';
   }
 
-  const recent = matters.data?.slice(0, 5) ?? [];
+  const recent = matters.data?.slice(0, SHOWN) ?? [];
+  const today = todayInDhaka();
+  const asked = new Set(waiting.map((item) => item.id));
+  // A partner follows everyone's work. A lawyer sees what is theirs.
+  const dueSoon = tasks.data?.filter((task) => !asked.has(task.id) && daysUntil(task.dueOn, today) <= 7 && (!lawyerView || task.assignee.id === firm.membershipId)) ?? [];
+  const ahead = dates.data?.filter((date) => date.status === 'scheduled' && new Date(date.startsAt).getTime() >= Date.now()) ?? [];
+  const link = (to: string, label: string) => <Link href={path(to)} className="rounded-sm text-sm text-primary hover:underline">{label}</Link>;
   const main = <>
     {waiting.length > 0 && (
       <Sheet flush title="Waiting for you">
-        <ul aria-label="Waiting for you">{waiting.map((item) => <WaitingRow key={item.id} item={item} href={path(item.path)} />)}</ul>
+        <ul aria-label="Waiting for you">{(all ? waiting : waiting.slice(0, SHOWN_WAITING)).map((item) => <WaitingRow key={item.id} item={item} href={path(item.path)} />)}</ul>
+        {waiting.length > SHOWN_WAITING && <div className="border-t px-3 py-2"><Button variant="ghost" size="sm" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${waiting.length}`}</Button></div>}
       </Sheet>
     )}
+    {ahead.length > 0 && <Sheet flush title="Next 14 days" action={link('/calendar', 'Calendar')}><ul>{ahead.slice(0, SHOWN).map((date) => <DateRow key={date.id} date={date} full />)}</ul></Sheet>}
+    {dueSoon.length > 0 && <Sheet flush title={lawyerView ? 'Your tasks this week' : 'Late or due this week'} action={link(lawyerView ? '/tasks' : '/tasks?view=everyone', 'All tasks')}><ul>{dueSoon.slice(0, SHOWN).map((task) => <FirmTaskRow key={task.id} task={task} />)}</ul></Sheet>}
     {recent.length > 0 && (
-      <Sheet flush title={lawyerView ? 'Your Matters' : 'Latest Matters'} action={(matters.data?.length ?? 0) > recent.length && <Link href={path('/matters')} className="rounded-sm text-sm text-primary hover:underline">See all</Link>}>
+      <Sheet flush title={lawyerView ? 'Your Matters' : 'Latest Matters'} action={(matters.data?.length ?? 0) > recent.length && link('/matters', 'All Matters')}>
         <ul>
           {recent.map((row) => (
             <li key={row.id} className="border-t">
@@ -136,7 +154,7 @@ export function Overview() {
       ]} />
     </Sheet>
   ) : null;
-  const hasMain = waiting.length > 0 || recent.length > 0 || (lawyerView && matters.data?.length === 0);
+  const hasMain = waiting.length > 0 || ahead.length > 0 || dueSoon.length > 0 || recent.length > 0 || (lawyerView && matters.data?.length === 0);
 
   return (
     <>

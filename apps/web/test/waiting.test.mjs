@@ -31,6 +31,23 @@ test('nobody is asked to approve their own request', () => {
 
 test('a potential conflict is marked', () => {
   const [early, late] = waitingFor({ intakes, membershipId: 'me', can: () => true });
-  assert.equal(early.conflict, false);
-  assert.equal(late.conflict, true);
+  assert.equal(early.alert, false);
+  assert.equal(late.alert, true);
+});
+
+const now = new Date('2027-01-14T06:00:00Z'); // Noon in Dhaka.
+const matter = { id: 'm', number: 'LEX-MAT-2027-001', title: 'A Matter' };
+const work = (tasks, dates) => waitingFor({ tasks, dates, now, membershipId: 'me', can: () => false });
+
+test('my own tasks wait from the day they are due, and a late one is marked', () => {
+  const task = (id, dueOn, who = 'me') => ({ id, title: id, dueOn, assignee: { id: who, name: who }, matter });
+  const items = work([task('late', '2027-01-12'), task('today', '2027-01-14'), task('tomorrow', '2027-01-15'), task('theirs', '2027-01-12', 'other')], []);
+  assert.deepEqual(items.map(({ id, alert, detail }) => [id, alert, detail]), [['late', true, 'Overdue 2 days, A Matter'], ['today', false, 'Due today, A Matter']]);
+  assert.equal(items[0].path, '/matters/m/tasks?task=late');
+});
+
+test('a date of mine that has passed asks how it went, until someone says', () => {
+  const date = (id, startsAt, status = 'scheduled', who = 'me') => ({ id, title: id, startsAt, status, responsible: [{ id: who, name: who }], matter });
+  const items = work([], [date('passed', '2027-01-14T04:30:00Z'), date('later', '2027-01-14T08:00:00Z'), date('said', '2027-01-13T04:30:00Z', 'completed'), date('theirs', '2027-01-13T04:30:00Z', 'scheduled', 'other')]);
+  assert.deepEqual(items.map(({ id, section, action }) => [id, section, action]), [['passed', 'calendar', 'Say how it went']]);
 });

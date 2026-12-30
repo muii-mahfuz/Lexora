@@ -7,6 +7,11 @@ export function todayInDhaka(now = new Date()): string {
   return dhakaDay.format(now);
 }
 
+/** The day this many days later, or earlier when it is negative. */
+export function addDays(day: string, days: number): string {
+  return new Date(midnight(day) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
 /** "14 Jan 2027" */
 export function formatDay(day: string): string {
   return written.format(midnight(day));
@@ -58,4 +63,9 @@ export function describeDay(day: string, today = todayInDhaka()): string {
   if (days === -1) return 'Yesterday';
   if (Math.abs(days) > 60) return '';
   return days > 0 ? `In ${days} days` : `${-days} days ago`;
+}
+
+/** A real day from 2000 to 2099, as the server takes it. */
+export function isDay(text: string): boolean {
+  return /^20\d{2}-\d{2}-\d{2}$/u.test(text) && !Number.isNaN(midnight(text)) && new Date(midnight(text)).toISOString().startsWith(text);
 }
