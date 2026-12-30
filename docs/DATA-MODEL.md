@@ -58,7 +58,7 @@ Logical model for release 1. AI-phase tables are left for Phase 6.
 | notification | membership_id, matter_id, type, target_type, target_id, read_at?, emailed_at? | IDs only; emailed_at is not in the database yet |
 | reminder_sent | target_type, target_id, offset_days, membership_id, sent_at | unique on all but sent_at |
 
-A Matter timeline is built from its events, Tasks, document versions, Client Updates and notes, for people with Matter access. It is not read from the Audit log.
+A Matter timeline is built from its cases, events, Tasks, document versions, Client Updates and notes, for people with Matter access. It is not read from the Audit log.
 
 ## Finance
 

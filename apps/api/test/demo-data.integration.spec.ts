@@ -2,7 +2,8 @@ import type { ConflictMatch } from '../src/clients-intake/conflict-matcher';
 import { ClientsIntakeService } from '../src/clients-intake/clients-intake.service';
 import { PrismaService } from '../src/common/prisma/prisma.service';
 import { MattersService } from '../src/matters/matters.service';
-import { loadDemoData } from '../scripts/demo-data';
+import { demoId, loadDemoData } from '../scripts/demo-data';
+import { loadDemoLinks } from '../scripts/demo-links';
 import { loadDemoWork } from '../scripts/demo-work';
 
 const dbUrl = process.env.TEST_DATABASE_URL;
@@ -79,6 +80,31 @@ describeWithDb('Demo data', () => {
       expect(all((matter) => matter.tasks)).toBeGreaterThan(10);
       expect(all((matter) => matter.documents)).toBeGreaterThan(5);
       expect(all((matter) => matter.comments)).toBeGreaterThan(5);
+      throw undo;
+    }, { timeout: 60_000 })).rejects.toBe(undo);
+  }, 70_000);
+
+  it('adds a restricted document, an archived one, a mention and unread notifications, only once', async () => {
+    const undo = new Error('undo');
+    await expect(prisma.$transaction(async (tx) => {
+      let files = 0;
+      const store = () => Promise.resolve(`test/${process.pid}/links/${++files}`);
+      await loadDemoData(tx, 'hash');
+      await loadDemoWork(tx, store);
+      if (!(await loadDemoLinks(tx, store)).loaded) throw undo; // This database already has them.
+      expect((await loadDemoLinks(tx, store)).loaded).toBe(false);
+
+      // Only the records of this step, because this database may hold others.
+      const ours = { gte: demoId('3', 'document', 251), lte: demoId('3', 'document', 299) };
+      const matter = await tx.matter.findFirstOrThrow({
+        where: { id: demoId('3', 'matter', 2) },
+        include: { documents: { where: { id: ours }, include: { access: true } }, comments: { where: { id: demoId('3', 'note', 251) }, include: { mentions: true } } },
+      });
+      expect(matter.documents.filter((row) => row.restricted)).toMatchObject([{ name: 'Settlement limits', creatorId: matter.responsibleLawyerId, access: [] }]);
+      expect(matter.documents.filter((row) => row.archivedAt)).toHaveLength(1);
+      expect(matter.comments.flatMap((row) => row.mentions)).toMatchObject([{ membershipId: matter.responsibleLawyerId }]);
+      const news = await tx.notification.findMany({ where: { targetId: { in: [demoId('3', 'note', 251), demoId('3', 'task', 201)] }, matterId: matter.id }, orderBy: { createdAt: 'asc' } });
+      expect(news.map((row) => row.type)).toEqual(['task_assigned', 'mentioned']);
       throw undo;
     }, { timeout: 60_000 })).rejects.toBe(undo);
   }, 70_000);
