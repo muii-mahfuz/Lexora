@@ -4,6 +4,8 @@
 **Applies to:** every human contributor, AI coding agent, branch, package and pull request  
 **Stack baseline:** pnpm workspaces, Node.js 22+, TypeScript strict, Next.js App Router, React, NestJS, PostgreSQL/Prisma direction  
 
+> **Since ADR 0015 (30 December 2026) there is no team split.** Md runs the project and merges; Claude builds. Where this document says owner, teammate or team, read it as: Claude follows the rule, a separate code review checks it, and Md settles open questions. Section 3 keeps the areas only to show what belongs together.
+
 This document defines how Lexora code is written, organized, tested, reviewed and merged. Its purpose is to keep independently developed features compatible and to reduce merge conflicts, syntax errors, regressions and security mistakes.
 
 ## 1. Authority and conflict resolution
@@ -36,7 +38,7 @@ If two documents disagree, do not silently choose one. Stop, ask the relevant ow
 
 ## 3. Ownership and coordination
 
-Use the ownership assignments in `AGENTS.md` as the source of truth:
+These were the four areas of the 30% update:
 
 | Owner | Primary area |
 |---|---|
