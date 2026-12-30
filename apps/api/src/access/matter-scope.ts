@@ -50,3 +50,15 @@ export async function teamAmong(tx: Prisma.TransactionClient, organizationId: st
 export function auditWork(tx: Prisma.TransactionClient, { actor, requestId }: MatterRequestAccess, action: AuditAction, targetType: string, targetId: string): Promise<void> {
   return appendAudit(tx, { organizationId: actor.organizationId, actorId: actor.identityId, action, targetType, targetId, requestId });
 }
+
+/**
+ * The documents of this Matter that this person may open. A restricted one is for the Responsible Lawyer,
+ * Managing Partners and the people listed on it. Start everything that reads, changes or names a document from here.
+ */
+export function openDocuments({ actor, matter }: MatterRequestAccess): Prisma.DocumentWhereInput {
+  const all = matter.responsible || hasDefaultPermission(actor.role, 'matter.view_all');
+  return {
+    organizationId: actor.organizationId, matterId: matter.matterId,
+    ...(!all && { OR: [{ restricted: false }, { access: { some: { membershipId: actor.membershipId, removedAt: null } } }] }),
+  };
+}

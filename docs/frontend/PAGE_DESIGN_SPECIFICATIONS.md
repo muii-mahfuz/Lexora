@@ -88,9 +88,9 @@ The header stays sticky and compacts to reference, title and state on scroll. Ea
 
 ## 5. Documents (M)
 
-**Built:** the Documents tab of a Matter, with upload, versions, history, download and editing the name, category and tags. Folders, preview, access, sharing and archive are planned.
+**Built:** the Documents tab of a Matter, with search, upload, versions, history, download, restricted access, archive and editing the name, category and tags. Folders, preview and sharing are planned.
 
-- **List:** a table on wide screens and a list on phones, newest change first. The name opens the panel; the last button downloads the newest version.
+- **List:** a table on wide screens and a list on phones, newest change first, with Current and Archived. Search covers the name, category and tags. The name opens the panel; the last button downloads the newest version. A restricted document says "Restricted" with a lock.
 - **Upload:** the allowed types and the 25 MB limit come before the button. Each file has its own progress, error and Retry. An error stays until the file is removed or sent again.
 - **Versions:** one panel shows every version with who, when, type and size. A version never changes and has no delete.
 
@@ -99,9 +99,9 @@ The header stays sticky and compacts to reference, title and state on scroll. Ea
 - **Upload:** states allowed types and 25 MB; choose folder, category, tags; per-file progress and retry.
 - **New version:** from the document; the earlier version stays. Banner: "This version is not shared with the client".
 - **History:** number, uploader, time, size, shared state, download.
-- **Access:** "Everyone on the Matter" or "Restricted", listing people. Only the Responsible Lawyer changes it; that lawyer and Managing Partners always appear.
+- **Access:** "Everyone on the Matter" or "Restricted", listing people. Only the Responsible Lawyer changes it; that lawyer and Managing Partners always appear. Everyone else does not see that the document exists.
 - **Sharing:** Responsible Lawyer picks one version, confirms the Client's name; withdraw is available.
-- **Archive:** confirm dialog. There is no delete.
+- **Archive:** the Responsible Lawyer or a Managing Partner, after a dialog that names the document. An archived document can be read and restored, but not changed. There is no delete.
 
 ## 6. Tasks and calendar (M)
 
