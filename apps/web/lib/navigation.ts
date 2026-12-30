@@ -1,4 +1,4 @@
-export type SectionKey = 'overview' | 'intake' | 'matters' | 'clients' | 'people';
+export type SectionKey = 'overview' | 'intake' | 'matters' | 'tasks' | 'calendar' | 'clients' | 'people';
 
 export interface Section {
   key: SectionKey;
@@ -16,9 +16,18 @@ export function firmSections(orgId: string, permissions: readonly string[]): Sec
   const sections: Section[] = [{ key: 'overview', label: 'Overview', href: firmPath(orgId) }];
   if (allowed.has('intake.register')) sections.push({ key: 'intake', label: 'Intake', href: firmPath(orgId, '/intake') });
   if (allowed.has('matter.view')) sections.push({ key: 'matters', label: 'Matters', href: firmPath(orgId, '/matters') });
+  if (allowed.has('matter.view')) {
+    sections.push({ key: 'tasks', label: 'Tasks', href: firmPath(orgId, '/tasks') });
+    sections.push({ key: 'calendar', label: 'Calendar', href: firmPath(orgId, '/calendar') });
+  }
   if (allowed.has('client.manage')) sections.push({ key: 'clients', label: 'Clients', href: firmPath(orgId, '/clients') });
   if (allowed.has('invitation.manage')) sections.push({ key: 'people', label: 'People', href: firmPath(orgId, '/members') });
   return sections;
+}
+
+/** A phone has room for five at the bottom. With more, the fifth place opens the rest. */
+export function phoneSections(sections: Section[]): { shown: Section[]; more: Section[] } {
+  return sections.length <= 5 ? { shown: sections, more: [] } : { shown: sections.slice(0, 4), more: sections.slice(4) };
 }
 
 /** A section stays current on its detail pages, such as one intake request. */

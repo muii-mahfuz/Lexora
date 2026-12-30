@@ -13,7 +13,12 @@ export const kindIcons: Record<EventKind, LucideIcon> = { hearing: Gavel, meetin
 
 export function useSaveEvent(matterId: string) {
   const { orgId } = useFirm();
-  return useSaveInList<CourtDate>(keys.events(orgId, matterId), (a, b) => a.startsAt.localeCompare(b.startsAt) || a.createdAt.localeCompare(b.createdAt));
+  const cache = useQueryClient();
+  const save = useSaveInList<CourtDate>(keys.events(orgId, matterId), (a, b) => a.startsAt.localeCompare(b.startsAt) || a.createdAt.localeCompare(b.createdAt));
+  return async (saved: CourtDate) => {
+    await save(saved);
+    void cache.invalidateQueries({ queryKey: keys.allDates(orgId) });
+  };
 }
 
 export function useSaveCase(matterId: string) {

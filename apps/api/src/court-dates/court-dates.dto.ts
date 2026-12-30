@@ -67,3 +67,15 @@ export const readEventChange = (body: unknown, requestId: string): EventInput =>
 
 export const readEventStatus = (body: unknown, requestId: string): EventStatus =>
   read(body, requestId, (input) => input.choice('status', EVENT_STATUSES, 'Choose a status.'));
+
+const MAX_DAYS = 100;
+
+/** Whole days in Dhaka, from the first to the last. */
+export const readDays = (query: unknown, requestId: string): { from: Date; to: Date } => read(query, requestId, (input) => {
+  const day = (field: string) => { const value = input.raw(field); return typeof value === 'string' ? value : ''; };
+  const from = dhakaTime(day('from'), '00:00') ?? input.fail('from', 'Choose a real first day.', new Date(0));
+  const to = endOfDhakaDay(day('to')) ?? input.fail('to', 'Choose a real last day.', new Date(0));
+  const days = (to.getTime() - from.getTime()) / 86_400_000;
+  if (days < 0 || days > MAX_DAYS) input.fail('to', `Choose a last day up to ${MAX_DAYS} days after the first.`, null);
+  return { from, to };
+});

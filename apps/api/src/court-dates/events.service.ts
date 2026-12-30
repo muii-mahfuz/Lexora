@@ -2,8 +2,9 @@ import { Injectable } from '@nestjs/common';
 import type { EventKind, EventStatus, NotificationType, Prisma } from '@prisma/client';
 
 import type { MatterRequestAccess } from '../access/access-guard';
-import { auditWork, holdOpenMatter, teamAmong } from '../access/matter-scope';
-import { personSelect, toPerson, type Person } from '../common/person';
+import type { Actor } from '../access/access-policy';
+import { auditWork, holdOpenMatter, teamAmong, visibleMatters } from '../access/matter-scope';
+import { matterNameSelect, personSelect, toPerson, type MatterName, type Person } from '../common/person';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { invalid, missing, recordId } from '../common/problem';
 import { notify } from '../notifications/notify';
@@ -50,6 +51,16 @@ export class EventsService {
   async list({ actor: { organizationId }, matter: { matterId } }: MatterRequestAccess): Promise<EventView[]> {
     const rows = await this.prisma.event.findMany({ where: { organizationId, matterId }, select: eventSelect, orderBy: [{ startsAt: 'asc' }, { createdAt: 'asc' }] });
     return rows.map(toView);
+  }
+
+  /** Dates between two moments in every Matter this person can open, without the cancelled ones and those a Closed Matter left open. */
+  async listBetween(actor: Actor, { from, to }: { from: Date; to: Date }): Promise<Array<EventView & { matter: MatterName }>> {
+    const rows = await this.prisma.event.findMany({
+      where: { organizationId: actor.organizationId, startsAt: { gte: from, lte: to }, status: { not: 'cancelled' }, matter: visibleMatters(actor), NOT: { status: 'scheduled', matter: { state: 'closed' } } },
+      select: { ...eventSelect, matter: matterNameSelect },
+      orderBy: [{ startsAt: 'asc' }, { createdAt: 'asc' }],
+    });
+    return rows.map(({ matter, ...event }) => ({ ...toView(event), matter }));
   }
 
   async create(access: MatterRequestAccess, { responsibleIds, ...input }: EventInput & { kind: EventKind }): Promise<EventView> {
