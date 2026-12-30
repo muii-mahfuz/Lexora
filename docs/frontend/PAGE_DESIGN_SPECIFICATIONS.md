@@ -85,12 +85,12 @@ The header stays sticky and compacts to reference, title and state on scroll. Cr
 | Finance | Time, expenses, invoices, retainer, billing model, by permission |
 | Timeline | Events, tasks, document versions, updates, notes |
 
-**Edit:** title and billing fields in a drawer. State changes are named actions. **Closure:** Responsible Lawyer requests with a reason; open tasks show a warning; Managing Partner approves. Closed Matters show a "Closed, read only" banner and hide edit actions; archive is offered.
+**Edit:** title and billing fields in a panel. State changes are named actions. **Closure:** Responsible Lawyer requests with a reason; open tasks show a warning; Managing Partner approves. Closed Matters show a "Closed, read only" banner and hide edit actions; archive is offered.
 
 ## 5. Documents (M)
 
 - **Browser:** folder tree (240 px) and table: name, category, tags, version, updated, size, access, "Shared with client".
-- **Preview:** large drawer or page with metadata panel. PDF and images preview; DOCX, XLSX, PPTX and TXT offer download unless a safe preview is added later.
+- **Preview:** large panel or page with the details beside it. PDF and images preview; DOCX, XLSX, PPTX and TXT offer download unless a safe preview is added later.
 - **Upload:** states allowed types and 25 MB; choose folder, category, tags; per-file progress and retry.
 - **New version:** from the document; the earlier version stays. Banner: "This version is not shared with the client".
 - **History:** number, uploader, time, size, shared state, download.
@@ -102,7 +102,7 @@ The header stays sticky and compacts to reference, title and state on scroll. Cr
 
 - **Task list:** title, Matter tab, assignee, due, priority, status. Views: mine, all permitted, overdue.
 - **Board:** columns To Do, In Progress, Done, Cancelled (collapsed). Drag has a "Move to" menu alternative. Order by due date, no manual ranking.
-- **Task form:** drawer: title, Matter, assignee from the Matter team, due date, priority, checklist.
+- **Task form:** panel: title, Matter, assignee from the Matter team, due date, priority, checklist.
 - **Deadlines:** "Overdue 2 days", "Due today", with icon and text.
 - **Calendar:** FullCalendar month, week, agenda; agenda is the mobile default. Kind shown by icon and label. A hearing requires a Case; offer to add one if none. Status: scheduled, completed, missed, cancelled. Reminders go 7 days and 1 day before; show them as information.
 
