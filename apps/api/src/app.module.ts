@@ -9,7 +9,9 @@ import { DashboardModule } from './dashboard/dashboard.module';
 import { CourtDatesModule } from './court-dates/court-dates.module';
 import { DocumentsModule } from './documents/documents.module';
 import { NotesModule } from './notes/notes.module';
+import { NotificationsModule } from './notifications/notifications.module';
 import { TasksModule } from './tasks/tasks.module';
+import { TimelineModule } from './timeline/timeline.module';
 
 @Controller('health')
 export class HealthController {
@@ -20,7 +22,7 @@ export class HealthController {
 }
 
 @Module({
-  imports: [PrismaModule, AuthModule, ClientsIntakeModule, InvitationsModule, MattersModule, DashboardModule, TasksModule, CourtDatesModule, DocumentsModule, NotesModule],
+  imports: [PrismaModule, AuthModule, ClientsIntakeModule, InvitationsModule, MattersModule, DashboardModule, TasksModule, CourtDatesModule, DocumentsModule, NotesModule, NotificationsModule, TimelineModule],
   controllers: [HealthController],
 })
 export class AppModule {}

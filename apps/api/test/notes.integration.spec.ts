@@ -44,6 +44,7 @@ describeWithDatabase('Internal notes', () => {
   it('keeps everyone else out', async () => {
     await expectShutOut(world, (req) => notes.list(world.orgId, world.matterId, req as never));
     await expectShutOut(world, (req) => notes.create(world.orgId, world.matterId, { body: 'x' }, req));
+    await expectShutOut(world, (req) => notes.people(world.orgId, world.matterId, req));
   });
 
   it('can only be read once the Matter is Closed', async () => {

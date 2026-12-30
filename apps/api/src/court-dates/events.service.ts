@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import type { EventKind, EventStatus, Prisma } from '@prisma/client';
+import type { EventKind, EventStatus, NotificationType, Prisma } from '@prisma/client';
 
 import type { MatterRequestAccess } from '../access/access-guard';
 import { auditWork, holdOpenMatter, teamAmong } from '../access/matter-scope';
 import { personSelect, toPerson, type Person } from '../common/person';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { invalid, missing, recordId } from '../common/problem';
+import { notify } from '../notifications/notify';
 import type { EventInput } from './court-dates.dto';
 
 const eventSelect = {
@@ -31,6 +32,8 @@ export interface EventView {
 interface HeldEvent {
   id: string;
   kind: EventKind;
+  title: string;
+  startsAt: Date;
   status: EventStatus;
   caseId: string | null;
   responsible: Array<{ membershipId: string; removedAt: Date | null }>;
@@ -58,6 +61,7 @@ export class EventsService {
       const { id } = await tx.event.create({ data: { ...input, organizationId, matterId, creatorId: membershipId }, select: { id: true } });
       await tx.eventResponsible.createMany({ data: responsibleIds.map((person) => ({ organizationId, eventId: id, membershipId: person })) });
       await auditWork(tx, access, 'event.created', 'event', id);
+      await this.tell(tx, access, id, 'event_assigned', responsibleIds);
       return this.read(tx, access, id);
     });
   }
@@ -75,13 +79,22 @@ export class EventsService {
       await tx.eventResponsible.updateMany({ where: { organizationId, eventId: event.id, membershipId: { in: added } }, data: { removedAt: null } });
       const known = new Set(event.responsible.map((row) => row.membershipId));
       await tx.eventResponsible.createMany({ data: added.filter((id) => !known.has(id)).map((membershipId) => ({ organizationId, eventId: event.id, membershipId })) });
+      await this.tell(tx, access, event.id, 'event_assigned', added);
+      const changed = input.title !== event.title || input.caseId !== event.caseId || input.startsAt.getTime() !== event.startsAt.getTime();
+      if (changed) await this.tell(tx, access, event.id, 'event_changed', responsibleIds.filter((id) => current.has(id)));
     });
   }
 
   async setStatus(access: MatterRequestAccess, eventId: string, status: EventStatus): Promise<EventView> {
     return this.change(access, eventId, async (tx, event) => {
-      if (event.status !== status) await tx.event.update({ where: { id: event.id }, data: { status } });
+      if (event.status === status) return;
+      await tx.event.update({ where: { id: event.id }, data: { status } });
+      await this.tell(tx, access, event.id, 'event_changed', event.responsible.filter((row) => !row.removedAt).map((row) => row.membershipId));
     });
+  }
+
+  private tell(tx: Prisma.TransactionClient, { actor, matter }: MatterRequestAccess, eventId: string, type: NotificationType, to: string[]): Promise<void> {
+    return notify(tx, { organizationId: actor.organizationId, matterId: matter.matterId, by: actor.membershipId, to, type, target: 'event', targetId: eventId });
   }
 
   /** Every change locks the event, so two people changing it at once cannot mix their changes. */
@@ -93,7 +106,7 @@ export class EventsService {
       await tx.$queryRaw`SELECT id FROM event WHERE id = ${id}::uuid AND organization_id = ${organizationId}::uuid FOR UPDATE`;
       const event = await tx.event.findFirst({
         where: { id, matterId, organizationId },
-        select: { id: true, kind: true, status: true, caseId: true, responsible: { select: { membershipId: true, removedAt: true } } },
+        select: { id: true, kind: true, title: true, startsAt: true, status: true, caseId: true, responsible: { select: { membershipId: true, removedAt: true } } },
       });
       if (!event) return missing('Court date', access.requestId);
       await apply(tx, event);

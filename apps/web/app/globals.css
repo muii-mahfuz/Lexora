@@ -26,6 +26,8 @@
   --side-muted: #abc9bd;
   --mark: #f3ae2b;
   --on-mark: #2a1a00;
+  --news: #74d0ac;
+  --on-news: #08251a;
   --overlay: rgb(8 28 20 / 48%);
   --lift: 0 1px 2px rgb(12 40 29 / 8%), 0 12px 32px -8px rgb(12 40 29 / 24%);
 }
@@ -55,6 +57,8 @@
   --side-muted: #a3c2b5;
   --mark: #f3ae2b;
   --on-mark: #2a1a00;
+  --news: #74d0ac;
+  --on-news: #08251a;
   --overlay: rgb(0 0 0 / 62%);
   --lift: 0 1px 2px rgb(0 0 0 / 40%), 0 16px 40px -8px rgb(0 0 0 / 70%);
 }
@@ -70,6 +74,8 @@
   --color-side-muted: var(--side-muted);
   --color-mark: var(--mark);
   --color-on-mark: var(--on-mark);
+  --color-news: var(--news);
+  --color-on-news: var(--on-news);
   --color-sunken: var(--sunken);
   --color-raised: var(--raised);
   --color-ink: var(--ink);

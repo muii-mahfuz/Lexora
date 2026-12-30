@@ -20,6 +20,7 @@ Values live in `apps/web/app/globals.css`. Components use the token names (`bg-t
 | `side` | #0A3A2C | #082A20 | Sidebar, phone top bar, sign-in background, the "Visible to client" banner |
 | `side-ink` / `side-muted` | #F0F7F3 / #ABC9BD | #EAF4EF / #A3C2B5 | Text on `side` |
 | `mark` / `on-mark` | #F3AE2B / #2A1A00 | same | Counts of waiting work, the current menu icon, the sheet in the logo |
+| `news` / `on-news` | #74D0AC / #08251A | same | The count of unread notifications on `side` |
 | `amber` / `amber-tint` | #7D4A00 / #FDEECB | #F0BD62 / #382B10 | Someone needs to act |
 | `red` / `red-tint` | #B42318 / #FCE9E7 | #F59A92 / #3E1D1A | Errors, stopped, removes access |
 
