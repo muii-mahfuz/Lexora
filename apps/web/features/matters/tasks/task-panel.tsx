@@ -15,6 +15,8 @@ import { cn } from '../../../lib/cn';
 import { formatDay } from '../../../lib/due';
 import { useFirm } from '../../../lib/firm-context';
 import { formatDate, sentence } from '../../../lib/format';
+import { useNotes } from '../../../lib/queries';
+import { InternalLabel, NoteForm, NoteList } from '../notes/notes';
 import { taskStatusLabel, useSaveTask, useTaskStatus } from './use-task-actions';
 
 const statuses: TaskStatus[] = ['todo', 'in_progress', 'done', 'cancelled'];
@@ -58,6 +60,20 @@ function Checklist({ task, canWork }: { task: Task; canWork: boolean }) {
   );
 }
 
+function TaskNotes({ task, canWork }: { task: Task; canWork: boolean }) {
+  const notes = useNotes(task.matterId);
+  const own = notes.data?.filter((note) => note.task?.id === task.id) ?? [];
+  if (!canWork && notes.data && own.length === 0) return null;
+  return (
+    <section aria-labelledby="task-notes-title" className="border-t pt-6">
+      <div className="mb-3 flex items-center justify-between gap-4"><h3 id="task-notes-title" className="type-title">Notes</h3><InternalLabel /></div>
+      <FormError error={notes.error} />
+      {canWork && <NoteForm key={task.id} matterId={task.matterId} taskId={task.id} />}
+      {own.length > 0 && <div className="mt-3"><NoteList notes={own} /></div>}
+    </section>
+  );
+}
+
 export function TaskPanel({ task, canWork, onClose, onEdit }: { task: Task | undefined; canWork: boolean; onClose: () => void; onEdit: () => void }) {
   const change = useTaskStatus(task?.matterId ?? '');
   // Keeps the last task on screen while the panel slides away.
@@ -85,6 +101,7 @@ export function TaskPanel({ task, canWork, onClose, onEdit }: { task: Task | und
           )}</Field>
         )}
         <Checklist task={shown} canWork={canWork} />
+        <TaskNotes task={shown} canWork={canWork} />
       </div>
     </Panel>
   );

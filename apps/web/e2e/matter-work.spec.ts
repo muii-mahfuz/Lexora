@@ -138,6 +138,41 @@ test('a lawyer uploads documents, adds a new version and downloads both', async 
   }
 });
 
+test('a note keeps its text on another tab, and a note on a task shows in both places', async ({ page }) => {
+  const text = unique('The clerk wants two copies');
+  await signIn(page, 'lawyer.shared@lexora.test', SEED);
+  await page.goto('/firms');
+  await openMatter(page, 'Savar land partition', 'notes');
+  await expect(page.getByText('Internal', { exact: true })).toBeVisible();
+  const tabs = page.getByRole('navigation', { name: 'Matter' });
+  await page.getByLabel('Write a note').fill(text);
+  await tabs.getByRole('link', { name: 'Documents' }).click();
+  await expect(page.getByLabel('Write a note')).toHaveCount(0);
+  await tabs.getByRole('link', { name: 'Notes' }).click();
+  await expect(page.getByLabel('Write a note')).toHaveValue(text);
+  expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toContain(text);
+  await page.getByRole('button', { name: 'Save note' }).click();
+  await expect(page.getByRole('list', { name: 'Notes' }).getByText(text)).toBeVisible();
+  await expect(page.getByLabel('Write a note')).toHaveValue('');
+
+  const task = unique('Copy the petition');
+  await tabs.getByRole('link', { name: 'Tasks' }).click();
+  await page.getByRole('button', { name: 'Add task' }).click();
+  await page.getByLabel('What needs doing').fill(task);
+  await page.getByLabel('Who will do it').selectOption({ index: 1 });
+  await page.getByLabel('Due on').fill('2027-01-15');
+  await page.getByRole('dialog').getByRole('button', { name: 'Add task' }).click();
+  await page.getByRole('list', { name: 'Tasks' }).getByRole('button', { name: task }).click();
+  await page.getByRole('dialog').getByLabel('Write a note').fill('Use the stamped one');
+  await page.getByRole('dialog').getByRole('button', { name: 'Save note' }).click();
+  await expect(page.getByRole('dialog').getByRole('list', { name: 'Notes' })).toContainText('Use the stamped one');
+  await expectAccessible(page);
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  await tabs.getByRole('link', { name: 'Notes' }).click();
+  await page.getByRole('link', { name: task }).click();
+  await expect(page.getByRole('dialog').getByRole('heading', { name: task })).toBeVisible();
+});
+
 test('a Closed Matter can be read but not changed', async ({ page }) => {
   await signIn(page, 'partner.a@lexora.test', SEED);
   await openMatter(page, CLOSED, 'tasks');
@@ -150,7 +185,7 @@ for (const theme of ['light', 'dark'] as const) {
     const page = await (await browser.newContext({ colorScheme: theme, viewport: { width: 320, height: 640 } })).newPage();
     await signIn(page, 'partner.a@lexora.test', SEED);
     const url = await openMatter(page, 'Savar land partition');
-    for (const tab of ['tasks', 'tasks?new=1', 'court-dates', 'court-dates?new=case', 'court-dates?new=date', 'documents', 'documents?new=1']) {
+    for (const tab of ['tasks', 'tasks?new=1', 'court-dates', 'court-dates?new=case', 'court-dates?new=date', 'documents', 'documents?new=1', 'notes']) {
       await page.goto(`${url}/${tab}`);
       await page.waitForLoadState('networkidle');
       await expectAccessible(page);

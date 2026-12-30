@@ -6,6 +6,7 @@ import { createClientsIntakeApi } from './api/intake-api';
 import { getMatter, listMatters } from './api/matters-api';
 import { createCourtDatesApi } from './api/court-dates-api';
 import { createDocumentsApi } from './api/documents-api';
+import { createNotesApi } from './api/notes-api';
 import { createTasksApi } from './api/tasks-api';
 import { listInvitations, listMembers } from './api/people-api';
 import { useFirm } from './firm-context';
@@ -22,6 +23,7 @@ export const keys = {
   cases: (orgId: string, matterId: string) => [orgId, 'matters', matterId, 'cases'] as const,
   events: (orgId: string, matterId: string) => [orgId, 'matters', matterId, 'events'] as const,
   documents: (orgId: string, matterId: string) => [orgId, 'matters', matterId, 'documents'] as const,
+  notes: (orgId: string, matterId: string) => [orgId, 'matters', matterId, 'notes'] as const,
   members: (orgId: string) => [orgId, 'members'] as const,
   invitations: (orgId: string) => [orgId, 'invitations'] as const,
 };
@@ -71,6 +73,11 @@ export function useEvents(matterId: string) {
 export function useDocuments(matterId: string) {
   const { orgId } = useFirm();
   return useQuery({ queryKey: keys.documents(orgId, matterId), queryFn: () => createDocumentsApi(orgId, matterId).list() });
+}
+/** The notes of a Matter, with those on its tasks. */
+export function useNotes(matterId: string) {
+  const { orgId } = useFirm();
+  return useQuery({ queryKey: keys.notes(orgId, matterId), queryFn: () => createNotesApi(orgId, matterId).list(), enabled: Boolean(matterId) });
 }
 /** Puts the record the server returned in place of the old one, so every view of the list agrees at once. */
 export function useSaveInList<T extends { id: string }>(key: readonly string[], order: (a: T, b: T) => number) {
