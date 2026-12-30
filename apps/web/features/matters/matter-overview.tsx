@@ -5,43 +5,43 @@ import { UserPlus } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 
-import { Facts, FormError, History, LoadError, PageHeader, Sheet, Skeleton } from '../../components/shared/page';
+import { Facts, FormError, History, Sheet, Skeleton } from '../../components/shared/page';
 import { Parties } from '../../components/shared/parties';
-import { Status } from '../../components/shared/status';
 import { Button } from '../../components/ui/button';
 import { Field, Select } from '../../components/ui/field';
 import { Dialog } from '../../components/ui/overlay';
 import { assignLawyer } from '../../lib/api/matters-api';
 import { useFirm } from '../../lib/firm-context';
 import { formatDate, initials, sentence } from '../../lib/format';
+import { matterTeamChoices } from '../../lib/matter-team';
 import { firmPath } from '../../lib/navigation';
 import { notify } from '../../lib/notify';
 import { keys, useIntake, useMatter, useMembers } from '../../lib/queries';
 
-function AssignLawyer({ matterId, assigned, open, onOpenChange }: { matterId: string; assigned: string[]; open: boolean; onOpenChange: (open: boolean) => void }) {
+function AddToTeam({ matterId, assigned, open, onOpenChange }: { matterId: string; assigned: string[]; open: boolean; onOpenChange: (open: boolean) => void }) {
   const { orgId } = useFirm();
   const cache = useQueryClient();
   const members = useMembers();
-  const [lawyerId, setLawyerId] = useState('');
-  const free = members.data?.filter((row) => row.role === 'lawyer' && row.state === 'active' && !assigned.includes(row.id)) ?? [];
+  const [personId, setPersonId] = useState('');
+  const free = matterTeamChoices(members.data).filter((person) => !assigned.includes(person.id));
   const assign = useMutation({
-    mutationFn: () => assignLawyer(orgId, matterId, lawyerId),
+    mutationFn: () => assignLawyer(orgId, matterId, personId),
     onSuccess: async () => {
-      const name = free.find((row) => row.id === lawyerId)?.identity?.fullName;
+      const name = free.find((person) => person.id === personId)?.name;
       await cache.invalidateQueries({ queryKey: keys.matters(orgId) });
-      notify.done('Lawyer added', name && `${name} can now open this Matter.`);
-      setLawyerId('');
+      notify.done('Added to the team', name && `${name} is now on this Matter.`);
+      setPersonId('');
       onOpenChange(false);
     },
   });
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title="Add a lawyer" description="They get access to this Matter as soon as you add them.">
-      <form className="grid gap-5" onSubmit={(event) => { event.preventDefault(); if (lawyerId) assign.mutate(); }}>
+    <Dialog open={open} onOpenChange={onOpenChange} title="Add to the team" description="A lawyer can open this Matter as soon as you add them. Managing Partners can already open it.">
+      <form className="grid gap-5" onSubmit={(event) => { event.preventDefault(); if (personId) assign.mutate(); }}>
         <FormError error={assign.error ?? members.error} />
-        {members.data && free.length === 0 ? <p className="text-muted">Every active lawyer in the firm is already on this Matter.</p> : (
-          <Field label="Lawyer">{(props) => <Select {...props} value={lawyerId} onChange={(event) => setLawyerId(event.target.value)}><option value="">Choose a lawyer</option>{free.map((row) => <option key={row.id} value={row.id}>{row.identity?.fullName ?? row.email}</option>)}</Select>}</Field>
+        {members.data && free.length === 0 ? <p className="text-muted">Every active lawyer and Managing Partner is already on this Matter.</p> : (
+          <Field label="Lawyer or Managing Partner">{(props) => <Select {...props} value={personId} onChange={(event) => setPersonId(event.target.value)}><option value="">Choose a person</option>{free.map((person) => <option key={person.id} value={person.id}>{person.label}</option>)}</Select>}</Field>
         )}
-        <div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button><Button type="submit" disabled={!lawyerId} loading={assign.isPending}>Add lawyer</Button></div>
+        <div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button><Button type="submit" disabled={!personId} loading={assign.isPending}>Add to team</Button></div>
       </form>
     </Dialog>
   );
@@ -67,23 +67,16 @@ function Origin({ intakeId, number, openedAt }: { intakeId: string; number: stri
   );
 }
 
-export function MatterFile({ matterId }: { matterId: string }) {
+export function MatterOverview({ matterId }: { matterId: string }) {
   const { orgId, can } = useFirm();
   const matter = useMatter(matterId);
   const [adding, setAdding] = useState(false);
-  const back = { label: 'Matters', href: firmPath(orgId, '/matters') };
-  if (matter.isError) return <><PageHeader back={back} title="Matter" /><LoadError error={matter.error} what="Matter" onRetry={() => void matter.refetch()} /></>;
-  if (!matter.data) return <div role="status"><span className="sr-only">Loading the Matter</span><Skeleton className="h-8 w-72" /><Skeleton className="mt-8 h-72 w-full" /></div>;
+  if (!matter.data) return null; // MatterFrame shows loading and errors.
 
-  const { number, title, client, state, billingModel, members, parties, createdAt, intakeRequestId, responsibleLawyerId } = matter.data;
+  const { number, client, state, billingModel, members, parties, createdAt, intakeRequestId, responsibleLawyerId } = matter.data;
   const team = [...members].sort((a, b) => Number(b.membershipId === responsibleLawyerId) - Number(a.membershipId === responsibleLawyerId));
   return (
     <>
-      <PageHeader back={back} title={title} detail={`For ${client.name}`} />
-      <div className="flex items-end justify-between gap-4 pr-1 pl-4">
-        <span className="type-ref -mb-px rounded-t-lg border border-b-0 bg-sheet px-4 text-lg leading-10 whitespace-nowrap text-primary max-md:text-base max-md:leading-10">{number}</span>
-        <span className="pb-2"><Status value={state} /></span>
-      </div>
       <Sheet>
         <Facts className="grid-cols-2 gap-x-6 md:grid-cols-4" items={[
           { label: 'Client', value: can('client.manage') ? <Link className="rounded-sm text-primary hover:underline" href={firmPath(orgId, `/clients?client=${client.id}`)}>{client.name}</Link> : client.name },
@@ -97,7 +90,7 @@ export function MatterFile({ matterId }: { matterId: string }) {
           <Sheet title="Parties"><Parties parties={parties} /></Sheet>
           {can('intake.register') && <Origin intakeId={intakeRequestId} number={number} openedAt={createdAt} />}
         </div>
-        <Sheet title="Team" action={can('matter.assign') && state !== 'closed' && <Button variant="secondary" size="sm" onClick={() => setAdding(true)}><UserPlus /> Add lawyer</Button>}>
+        <Sheet title="Team" action={can('matter.assign') && state !== 'closed' && <Button variant="secondary" size="sm" onClick={() => setAdding(true)}><UserPlus /> Add to team</Button>}>
           <ul className="divide-y">
             {team.map((member) => {
               const name = member.membership.identity?.fullName ?? 'Unknown';
@@ -111,7 +104,7 @@ export function MatterFile({ matterId }: { matterId: string }) {
           </ul>
         </Sheet>
       </div>
-      {can('matter.assign') && <AssignLawyer matterId={matterId} assigned={members.map((member) => member.membershipId)} open={adding} onOpenChange={setAdding} />}
+      {can('matter.assign') && <AddToTeam matterId={matterId} assigned={members.map((member) => member.membershipId)} open={adding} onOpenChange={setAdding} />}
     </>
   );
 }

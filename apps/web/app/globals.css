@@ -148,6 +148,9 @@
 
 /* Keeps a focused field clear of the phone tab bar. */
 @media (max-width: 767px) { html { scroll-padding-block: 72px 96px; } }
+/* And clear of a Matter's number and tabs, which stay on top. */
+html:has([data-matter-bar]) { scroll-padding-top: 116px; }
+@media (max-width: 767px) { html:has([data-matter-bar]) { scroll-padding-top: 180px; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }

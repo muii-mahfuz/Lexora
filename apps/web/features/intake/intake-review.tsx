@@ -20,6 +20,7 @@ import { useFirm } from '../../lib/firm-context';
 import { focusFirstInvalid } from '../../lib/focus-invalid';
 import { formatDateTime, formatRelative } from '../../lib/format';
 import { INTAKE_STEPS, intakeStep, validateConflictResultForm, type ConflictResult, type ConflictResultFormValues } from '../../lib/intake-rules';
+import { matterTeamChoices } from '../../lib/matter-team';
 import { firmPath } from '../../lib/navigation';
 import { notify } from '../../lib/notify';
 import { keys, useClients, useConflictMatches, useIntake, useIntakes, useMatters, useMembers } from '../../lib/queries';
@@ -133,7 +134,7 @@ function DecisionStep({ request }: { request: IntakeDetail }) {
   const [form, update, reset] = useDraft(`${request.id}-decision`, undecided);
   const { choice, title, lawyerId, billing, reason } = form;
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const lawyers = members.data?.filter((row) => row.role === 'lawyer' && row.state === 'active') ?? [];
+  const leaders = matterTeamChoices(members.data);
   const conflicted = request.conflictResult === 'potential_conflict';
 
   const decide = useMutation({
@@ -155,7 +156,7 @@ function DecisionStep({ request }: { request: IntakeDetail }) {
     const found: Record<string, string> = {};
     if (choice === 'accept') {
       if (title.trim().length < 3) found.title = 'Give the Matter a title of 3 characters or more.';
-      if (!lawyerId) found.responsibleLawyerId = 'Choose the lawyer who will lead it.';
+      if (!lawyerId) found.responsibleLawyerId = 'Choose who will lead it.';
       if (!billing) found.billingModel = 'Choose how it will be billed.';
       if (conflicted && reason.trim().length < 3) found.reason = 'Say why the firm can act despite the potential conflict.';
     } else if (reason.trim().length < 3) found.reason = 'Say why the firm is turning this down.';
@@ -168,7 +169,7 @@ function DecisionStep({ request }: { request: IntakeDetail }) {
     <Sheet title="Decide on this request">
       <form onSubmit={submit} noValidate className="grid gap-5">
         <ChoiceGroup label="Decision" name="decision" value={choice} onChange={(value) => { update({ choice: value }); setErrors({}); decide.reset(); }} options={[
-          { value: 'accept', title: 'Accept', detail: 'Opens a Matter and assigns its lawyer.' },
+          { value: 'accept', title: 'Accept', detail: 'Opens a Matter and names who leads it.' },
           { value: 'reject', title: 'Reject', detail: 'Closes the request. This cannot be undone.' },
         ]} />
         {choice && (
@@ -176,7 +177,7 @@ function DecisionStep({ request }: { request: IntakeDetail }) {
             {choice === 'accept' && <>
               <Field label="Matter title" error={errors.title}>{(props) => <Input {...props} maxLength={160} value={title} onChange={(event) => update({ title: event.target.value })} />}</Field>
               <div className="grid gap-5">
-                <Field label="Responsible lawyer" error={errors.responsibleLawyerId} hint={members.data && lawyers.length === 0 ? 'No active lawyers yet. Invite one from People.' : lawyerId ? (load(lawyerId) === 1 ? 'Leads 1 open Matter now.' : `Leads ${load(lawyerId) || 'no'} open Matters now.`) : undefined}>{(props) => <Select {...props} value={lawyerId} onChange={(event) => update({ lawyerId: event.target.value })}><option value="">Choose a lawyer</option>{lawyers.map((row) => <option key={row.id} value={row.id}>{row.identity?.fullName ?? row.email}</option>)}</Select>}</Field>
+                <Field label="Responsible lawyer" error={errors.responsibleLawyerId} hint={lawyerId ? (load(lawyerId) === 1 ? 'Leads 1 open Matter now.' : `Leads ${load(lawyerId) || 'no'} open Matters now.`) : undefined}>{(props) => <Select {...props} value={lawyerId} onChange={(event) => update({ lawyerId: event.target.value })}><option value="">Choose who leads it</option>{leaders.map((person) => <option key={person.id} value={person.id}>{person.label}</option>)}</Select>}</Field>
                 <Field label="Billing" error={errors.billingModel}>{(props) => <Select {...props} value={billing} onChange={(event) => update({ billing: event.target.value as BillingModel })}><option value="">Choose a model</option><option value="hourly">Hourly</option><option value="fixed_fee">Fixed fee</option><option value="retainer_based">Retainer based</option><option value="expense_based">Expense based</option></Select>}</Field>
               </div>
             </>}

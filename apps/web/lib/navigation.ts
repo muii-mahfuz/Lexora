@@ -26,3 +26,24 @@ export function isCurrentSection(section: Section, pathname: string): boolean {
   if (section.key === 'overview') return pathname === section.href;
   return pathname === section.href || pathname.startsWith(`${section.href}/`);
 }
+
+export interface MatterTab {
+  label: string;
+  href: string;
+}
+
+// A feature adds its line here when its page exists under `matters/[matterId]/`. No placeholders.
+const built: ReadonlyArray<{ label: string; path: string }> = [
+  { label: 'Overview', path: '' },
+];
+
+export function matterTabs(orgId: string, matterId: string, tabs = built): MatterTab[] {
+  return tabs.map(({ label, path }) => ({ label, href: firmPath(orgId, `/matters/${encodeURIComponent(matterId)}${path}`) }));
+}
+
+/** The tab a page belongs to. Overview has the shortest address, so the longest match wins. */
+export function currentMatterTab(tabs: MatterTab[], pathname: string): MatterTab | undefined {
+  return tabs
+    .filter((tab) => pathname === tab.href || pathname.startsWith(`${tab.href}/`))
+    .sort((a, b) => b.href.length - a.href.length)[0];
+}
