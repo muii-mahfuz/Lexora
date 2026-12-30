@@ -10,5 +10,27 @@ services:
   redis:
     image: redis:7
     ports: ["127.0.0.1:6379:6379"]
+  # Private file storage with the S3 interface. Only the S3 port is reachable, and only from this computer.
+  storage:
+    image: chrislusf/seaweedfs:4.59
+    command:
+      - mini
+      - -dir=/data
+      - -master.telemetry=false
+      - -admin.ui=false
+      - -webdav=false
+      - -s3.allowedOrigins=${LEXORA_WEB_ORIGIN:-https://localhost:3000}
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?set it in .env, see .env.example}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?set it in .env, see .env.example}
+      S3_BUCKET: ${S3_BUCKET:?set it in .env, see .env.example}
+    ports: ["127.0.0.1:8333:8333"]
+    volumes: ["files:/data"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8333/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
 volumes:
   pgdata:
+  files:

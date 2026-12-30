@@ -5,12 +5,22 @@
 ## Run it
 Needs Node 22, pnpm and Docker. The local browser uses Next's HTTPS development certificate so the session cookie stays Secure. Trust the local certificate in your browser when prompted.
 
-    cp .env.example .env      # replace POSTGRES_PASSWORD and the matching DATABASE_URL password
+    cp .env.example .env      # replace POSTGRES_PASSWORD, the matching DATABASE_URL password and S3_SECRET_ACCESS_KEY
     docker compose up -d
     pnpm install
     pnpm db:migrate
     pnpm db:seed
     pnpm dev
+
+### After pulling an update
+
+    docker compose up -d
+    pnpm install
+    pnpm db:migrate
+
+If `docker compose` says a setting is missing, copy that line from `.env.example` into your `.env`. The file storage settings all start with `S3_`.
+
+### Demo accounts
 
 Seeded demo accounts use `LexoraDevPass1!` unless `SEED_DEV_PASSWORD` is set in `.env`. These fixtures are for local development only. For a two-firm chooser demo, sign in as `lawyer.shared@lexora.test`.
 
@@ -21,6 +31,16 @@ Seeded demo accounts use `LexoraDevPass1!` unless `SEED_DEV_PASSWORD` is set in 
 It adds staff, invitations, clients, intake requests at every stage and Matters to both firms, with audit entries. It is safe to repeat, works while `pnpm dev` is running, and refuses to run in production. The On hold and Closed Matters come only from this data, because no screen changes a Matter's state yet.
 
 Web: https://localhost:3000. API health: http://localhost:4000/api/v1/health. Browser API calls use the Next same-origin proxy at `/api/v1`.
+
+### File storage
+
+Documents are kept in SeaweedFS, which `docker compose up -d` starts beside the database. To check that it works, run:
+
+    pnpm storage:check
+
+The browser uploads and downloads files straight from `S3_ENDPOINT` through links that last a few minutes at most. `LEXORA_WEB_ORIGIN` must match the address in the browser, or storage refuses the page.
+
+### Operator commands
 
 The operator commands below work while `pnpm dev` is running, in a second terminal. They need `pnpm db:seed` to have run once. On Windows, stop `pnpm dev` before running `pnpm db:seed`, `pnpm build` or `pnpm typecheck`, because the running API locks the Prisma engine file they replace.
 

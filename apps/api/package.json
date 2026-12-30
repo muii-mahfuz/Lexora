@@ -12,7 +12,8 @@
     "db:seed:demo": "tsc -p tsconfig.seed.json && node --env-file-if-exists=../../.env dist-seed/scripts/seed-demo.js",
     "invitation:approve-operator": "tsc -p tsconfig.seed.json && node --env-file-if-exists=../../.env dist-seed/scripts/approve-invitation.js",
     "firm:create": "tsc -p tsconfig.seed.json && node --env-file-if-exists=../../.env dist-seed/scripts/create-firm.js",
-    "db:renormalize-names": "tsc -p tsconfig.seed.json && node --env-file-if-exists=../../.env dist-seed/scripts/renormalize-names.js"
+    "db:renormalize-names": "tsc -p tsconfig.seed.json && node --env-file-if-exists=../../.env dist-seed/scripts/renormalize-names.js",
+    "storage:check": "tsc -p tsconfig.seed.json && node --env-file-if-exists=../../.env dist-seed/scripts/storage-check.js"
   },
   "jest": {
     "testEnvironment": "node",
@@ -24,6 +25,8 @@
     }
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1191.0",
+    "@aws-sdk/s3-request-presigner": "^3.1191.0",
     "@nestjs/common": "^11.2.12",
     "@nestjs/core": "^11.2.12",
     "@nestjs/platform-express": "^11.2.12",
