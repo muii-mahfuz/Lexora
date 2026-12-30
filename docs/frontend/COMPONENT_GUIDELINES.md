@@ -30,7 +30,8 @@
 | `LoadError` | A failed load | Different text for no access, not found, offline and server failure |
 | `LoadingRows`, `Skeleton` | First load | Same shape as what arrives |
 | `AuthFrame` | Sign-in, joining and firm choice | Give it `firm` when the person knows the firm and not Lexora |
-| `notify` | Result of an action | Success leaves by itself. Errors stay until closed |
+| `Due` | A day something is due | Icon and words: "Overdue 2 days", "Due today". |
+| `notify` | Result of an action | Success leaves by itself. Errors stay until closed. `undoable` adds Undo to a routine change instead of asking first |
 
 ## Forms
 

@@ -30,6 +30,10 @@ const statuses: Record<string, { label?: string; tone: Tone }> = {
   expired: { tone: 'attention' },
   revoked: { tone: 'plain' },
   replaced: { tone: 'plain' },
+  todo: { label: 'To do', tone: 'plain' },
+  in_progress: { tone: 'plain' },
+  done: { tone: 'done' },
+  cancelled: { tone: 'plain' },
 };
 
 const tones: Record<Tone, string> = {

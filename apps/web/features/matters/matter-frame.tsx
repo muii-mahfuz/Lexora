@@ -1,5 +1,6 @@
 'use client';
 
+import { Lock } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -71,7 +72,10 @@ export function MatterFrame({ matterId, children }: { matterId: string; children
         </div>
         {tabs.length > 1 && <MatterNav tabs={tabs} />}
       </div>
-      <div className={cn(tabs.length > 1 && 'pt-3 max-md:pt-1')}>{children}</div>
+      <div className={cn(tabs.length > 1 && 'pt-3 max-md:pt-1')}>
+        {state === 'closed' && <p className="mb-4 flex items-center gap-2.5 rounded-md bg-ink/6 px-4 py-3 text-sm"><Lock className="size-4 shrink-0 text-muted" aria-hidden="true" />This Matter is closed. You can read everything in it, but nothing can be changed.</p>}
+        {children}
+      </div>
     </>
   );
 }

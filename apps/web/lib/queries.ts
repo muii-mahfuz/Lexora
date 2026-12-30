@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { createClientsIntakeApi } from './api/intake-api';
 import { getMatter, listMatters } from './api/matters-api';
+import { createTasksApi } from './api/tasks-api';
 import { listInvitations, listMembers } from './api/people-api';
 import { useFirm } from './firm-context';
 
@@ -15,6 +16,7 @@ export const keys = {
   matches: (orgId: string, id: string) => [orgId, 'intake', id, 'matches'] as const,
   matters: (orgId: string) => [orgId, 'matters'] as const,
   matter: (orgId: string, id: string) => [orgId, 'matters', id] as const,
+  tasks: (orgId: string, matterId: string) => [orgId, 'matters', matterId, 'tasks'] as const,
   members: (orgId: string) => [orgId, 'members'] as const,
   invitations: (orgId: string) => [orgId, 'invitations'] as const,
 };
@@ -42,6 +44,16 @@ export function useMatters() {
 export function useMatter(id: string) {
   const { orgId } = useFirm();
   return useQuery({ queryKey: keys.matter(orgId, id), queryFn: () => getMatter(orgId, id) });
+}
+/** The Matter on a page inside it, and whether this person may change what is in it. The server decides again. */
+export function useMatterWork(id: string) {
+  const { can } = useFirm();
+  const { data } = useMatter(id);
+  return { matter: data, canWork: Boolean(data) && data?.state !== 'closed' && can('matter.work') };
+}
+export function useTasks(matterId: string) {
+  const { orgId } = useFirm();
+  return useQuery({ queryKey: keys.tasks(orgId, matterId), queryFn: () => createTasksApi(orgId, matterId).list() });
 }
 export function useMembers() {
   const { orgId, can } = useFirm();

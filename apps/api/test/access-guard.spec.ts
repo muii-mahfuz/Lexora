@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { RequestMethod } from '@nestjs/common';
 import { METHOD_METADATA, MODULE_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 
 import { AccessGuard } from '../src/access/access-guard';
@@ -114,7 +115,7 @@ function firmRoutes() {
     return Object.getOwnPropertyNames(controller.prototype)
       .map((name) => ({ name, handler: controller.prototype[name] as unknown }))
       .filter(({ handler }) => typeof handler === 'function' && Reflect.hasMetadata(METHOD_METADATA, handler))
-      .map(({ name, handler }) => ({ controller, name, path: `${prefix}/${String(Reflect.getMetadata(PATH_METADATA, handler as object))}` }))
+      .map(({ name, handler }) => ({ controller, name, reads: Reflect.getMetadata(METHOD_METADATA, handler as object) === RequestMethod.GET, path: `${prefix}/${String(Reflect.getMetadata(PATH_METADATA, handler as object))}` }))
       .filter(({ path }) => path.includes('orgs/:orgId'));
   });
 }
@@ -126,18 +127,23 @@ describe('every firm endpoint', () => {
 
   it.each(firmRoutes().map((route) => [`${route.controller.name}.${route.name}`, route] as const))(
     '%s asks the access guard before anything else',
-    async (_name, { controller, name, path }) => {
+    async (_name, { controller, name, path, reads }) => {
       const refused = new Error('refused by the guard');
+      let inMatter: { change: boolean } | undefined;
       const guard = Object.assign(Object.create(AccessGuard.prototype) as object, {
         require: () => Promise.reject(refused),
-        requireMatter: () => Promise.reject(refused),
+        requireMatter: (_request: unknown, _firm: string, _matter: string, _permission: string, options?: { change?: boolean }) => {
+          inMatter = { change: options?.change === true };
+          return Promise.reject(refused);
+        },
       });
       const dependencies = (Reflect.getMetadata('design:paramtypes', controller) as unknown[]).map((type) => type === AccessGuard
         ? guard
         : new Proxy({}, { get: (_target, key) => { throw new Error(`${name} used ${String(key)} before the guard`); } }));
       const instance = new controller(...(dependencies as never[])) as Record<string, (...args: unknown[]) => unknown>;
       await expect((async () => instance[name]!(FIRM, MATTER, {}, {}))()).rejects.toBe(refused);
-      expect(path).toContain('orgs/:orgId');
+      // A path inside a Matter needs access to that Matter, and a change to it must say so.
+      expect(inMatter).toEqual(/\/matters\/:/u.test(path) ? { change: !reads } : undefined);
     },
   );
 });

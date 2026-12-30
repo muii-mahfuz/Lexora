@@ -35,6 +35,7 @@ export interface MatterTab {
 // A feature adds its line here when its page exists under `matters/[matterId]/`. No placeholders.
 const built: ReadonlyArray<{ label: string; path: string }> = [
   { label: 'Overview', path: '' },
+  { label: 'Tasks', path: '/tasks' },
 ];
 
 export function matterTabs(orgId: string, matterId: string, tabs = built): MatterTab[] {
