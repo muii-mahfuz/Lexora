@@ -2,8 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { Prisma, TaskPriority, TaskStatus } from '@prisma/client';
 
 import type { MatterRequestAccess } from '../access/access-guard';
-import { holdOpenMatter, teamAmong } from '../access/matter-scope';
-import { appendAudit, type AuditAction } from '../common/audit/audit-writer';
+import { auditWork, holdOpenMatter, teamAmong } from '../access/matter-scope';
 import { dhakaDate } from '../common/dhaka';
 import { personSelect, toPerson, type Person } from '../common/person';
 import { PrismaService } from '../common/prisma/prisma.service';
@@ -62,7 +61,7 @@ export class TasksService {
       if (checklist.length > 0) {
         await tx.checklistItem.createMany({ data: checklist.map((text, position) => ({ organizationId, matterId, taskId: id, position, text })) });
       }
-      await this.audit(tx, access, 'task.created', id);
+      await auditWork(tx, access, 'task.created', 'task', id);
       return this.read(tx, access, id);
     });
   }
@@ -113,7 +112,7 @@ export class TasksService {
       const task = await tx.task.findFirst({ where: { id, matterId, organizationId }, select: { id: true, status: true, assigneeId: true } });
       if (!task) return missing('Task', access.requestId);
       await apply(tx, task);
-      await this.audit(tx, access, 'task.updated', id);
+      await auditWork(tx, access, 'task.updated', 'task', id);
       return this.read(tx, access, id);
     });
   }
@@ -125,9 +124,5 @@ export class TasksService {
 
   private async read(tx: Prisma.TransactionClient, { actor, matter }: MatterRequestAccess, id: string): Promise<TaskView> {
     return toView(await tx.task.findFirstOrThrow({ where: { id, matterId: matter.matterId, organizationId: actor.organizationId }, select: taskSelect }));
-  }
-
-  private audit(tx: Prisma.TransactionClient, { actor, requestId }: MatterRequestAccess, action: AuditAction, targetId: string): Promise<void> {
-    return appendAudit(tx, { organizationId: actor.organizationId, actorId: actor.identityId, action, targetType: 'task', targetId, requestId });
   }
 }

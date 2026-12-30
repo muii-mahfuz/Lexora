@@ -75,9 +75,8 @@ The header stays sticky and compacts to reference, title and state on scroll. Ea
 | Tab | Content |
 |---|---|
 | Overview | Summary, next hearing and deadline, open tasks, checklist, latest five timeline items |
-| Cases | Title, court, case number, status |
 | Tasks | One list, section 6 |
-| Events | Hearings, meetings, deadlines |
+| Court dates | Cases, and the hearings, meetings and deadlines around them, section 6 |
 | Documents | Section 5 |
 | Notes | Internal notes and comments with mentions; "Internal" label |
 | Updates | Drafts and published; only the Responsible Lawyer publishes |
@@ -100,14 +99,16 @@ The header stays sticky and compacts to reference, title and state on scroll. Ea
 
 ## 6. Tasks and calendar (M)
 
-**Built:** the Tasks tab of a Matter.
+**Built:** the Tasks and Court dates tabs of a Matter.
 
 - **Task list:** open, mine, done and cancelled, sorted by due day. A row has title, assignee, due day, high or urgent priority, and steps done. The round box finishes a task at once, with Undo in the note. There is no board and no drag and drop.
 - **Task panel:** opens over the list. Status and checklist steps save as soon as they change; the rest is edited in the form.
 - **Task form:** panel: title, assignee from the Matter team, due date, priority, checklist with one step per line.
 - **Days:** "today" and "overdue" follow the calendar in Dhaka, whatever the computer's own time zone is. Use `lib/due.ts`.
 - **Deadlines:** "Overdue 2 days", "Due today", with icon and text.
-- **Calendar:** FullCalendar month, week, agenda; agenda is the mobile default. Kind shown by icon and label. A hearing requires a Case; offer to add one if none. Status: scheduled, completed, missed, cancelled. Reminders go 7 days and 1 day before; show them as information.
+- **Court dates:** grouped by day under a written-out date. Upcoming comes first and keeps a date whose time has passed until someone says how it went. The Matter's cases stand beside the list, below it on phones.
+- **Adding a date:** choose hearing, meeting or deadline first. A hearing asks for its case and can add a new one in the same form. The kind cannot change later. Times are read on a clock in Dhaka and stored in UTC.
+- **Calendar (planned):** FullCalendar month, week, agenda; agenda is the mobile default. Kind shown by icon and label. Reminders go 7 days and 1 day before; show them as information.
 
 ## 7. Clients (M)
 

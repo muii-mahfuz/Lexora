@@ -10,8 +10,9 @@ export class Input {
     this.body = typeof body === 'object' && body !== null && !Array.isArray(body) ? body as Record<string, unknown> : {};
   }
 
-  has(field: string): boolean {
-    return this.body[field] !== undefined;
+  /** The value as it was sent, for a field with rules of its own. */
+  raw(field: string): unknown {
+    return this.body[field];
   }
 
   text(field: string, min: number, max: number, message: string): string {

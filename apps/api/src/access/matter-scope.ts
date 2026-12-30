@@ -1,5 +1,6 @@
 import type { MatterState, Prisma } from '@prisma/client';
 
+import { appendAudit, type AuditAction } from '../common/audit/audit-writer';
 import { conflict } from '../common/problem';
 import type { Actor } from './access-policy';
 import { MATTER_CLOSED, type MatterRequestAccess } from './access-guard';
@@ -43,4 +44,9 @@ export async function teamAmong(tx: Prisma.TransactionClient, organizationId: st
     select: { id: true },
   });
   return new Set(rows.map((row) => row.id));
+}
+
+/** Records who changed what inside a Matter. Call it in the write's own transaction. */
+export function auditWork(tx: Prisma.TransactionClient, { actor, requestId }: MatterRequestAccess, action: AuditAction, targetType: string, targetId: string): Promise<void> {
+  return appendAudit(tx, { organizationId: actor.organizationId, actorId: actor.identityId, action, targetType, targetId, requestId });
 }
