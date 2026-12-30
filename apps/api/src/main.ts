@@ -14,7 +14,7 @@ async function bootstrap() {
       callback(null, Boolean(origin && allowedOrigins.includes(origin)));
     },
     credentials: true,
-    methods: ['GET', 'POST', 'OPTIONS'],
+    methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
     allowedHeaders: ['Content-Type'],
   });
   app.setGlobalPrefix('api/v1');

@@ -41,7 +41,7 @@ export function Providers({ children }: { children: ReactNode }) {
         <Tooltip.Provider delayDuration={300}>
           {children}
           <Toaster theme={theme} position="bottom-right" closeButton toastOptions={{
-            classNames: { toast: '!rounded-lg !border-line !bg-raised !text-ink !font-sans !text-sm !shadow-lift', description: '!text-muted', success: '[&_[data-icon]]:!text-primary', error: '[&_[data-icon]]:!text-red', closeButton: '!border-line !bg-raised !text-muted' },
+            classNames: { toast: '!rounded-lg !border-line !bg-raised !text-ink !font-sans !text-sm !shadow-lift', description: '!text-muted', success: '[&_[data-icon]]:!text-primary', error: '[&_[data-icon]]:!text-red', closeButton: '!size-6 max-md:!size-8 !border-line !bg-raised !text-muted', actionButton: '!h-8 max-md:!h-11 !rounded-md !bg-tint !px-3 !text-sm !font-[600] !text-primary' },
           }} />
         </Tooltip.Provider>
       </MotionConfig>

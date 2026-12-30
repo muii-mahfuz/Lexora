@@ -127,7 +127,7 @@ export class MattersService {
         ...matterSelect,
         client: { select: { id: true, name: true, type: true, status: true } },
         responsibleLawyer: { select: { id: true, role: true, identity: { select: { fullName: true } } } },
-        members: { where: { removedAt: null }, select: { membershipId: true, membership: { select: { role: true, identity: { select: { fullName: true } } } } } },
+        members: { where: { removedAt: null }, select: { membershipId: true, membership: { select: { role: true, state: true, identity: { select: { fullName: true } } } } } },
         parties: { select: { id: true, name: true, kind: true } },
       },
     });

@@ -76,7 +76,7 @@ The header stays sticky and compacts to reference, title and state on scroll. Ea
 |---|---|
 | Overview | Summary, next hearing and deadline, open tasks, checklist, latest five timeline items |
 | Cases | Title, court, case number, status |
-| Tasks | List or board for this Matter |
+| Tasks | One list, section 6 |
 | Events | Hearings, meetings, deadlines |
 | Documents | Section 5 |
 | Notes | Internal notes and comments with mentions; "Internal" label |
@@ -100,9 +100,12 @@ The header stays sticky and compacts to reference, title and state on scroll. Ea
 
 ## 6. Tasks and calendar (M)
 
-- **Task list:** title, Matter tab, assignee, due, priority, status. Views: mine, all permitted, overdue.
-- **Board:** columns To Do, In Progress, Done, Cancelled (collapsed). Drag has a "Move to" menu alternative. Order by due date, no manual ranking.
-- **Task form:** panel: title, Matter, assignee from the Matter team, due date, priority, checklist.
+**Built:** the Tasks tab of a Matter.
+
+- **Task list:** open, mine, done and cancelled, sorted by due day. A row has title, assignee, due day, high or urgent priority, and steps done. The round box finishes a task at once, with Undo in the note. There is no board and no drag and drop.
+- **Task panel:** opens over the list. Status and checklist steps save as soon as they change; the rest is edited in the form.
+- **Task form:** panel: title, assignee from the Matter team, due date, priority, checklist with one step per line.
+- **Days:** "today" and "overdue" follow the calendar in Dhaka, whatever the computer's own time zone is. Use `lib/due.ts`.
 - **Deadlines:** "Overdue 2 days", "Due today", with icon and text.
 - **Calendar:** FullCalendar month, week, agenda; agenda is the mobile default. Kind shown by icon and label. A hearing requires a Case; offer to add one if none. Status: scheduled, completed, missed, cancelled. Reminders go 7 days and 1 day before; show them as information.
 
