@@ -2,12 +2,13 @@
 
 import { CircleAlert, Pencil, Plus } from 'lucide-react';
 
+import { byDay, DaySection } from '../../../components/shared/day';
 import { Empty, ListSheet, LoadError, LoadingRows, NoRows, Sheet } from '../../../components/shared/page';
 import { Status } from '../../../components/shared/status';
 import { Button } from '../../../components/ui/button';
 import { Tabs } from '../../../components/ui/tabs';
 import type { CourtCase, CourtDate } from '../../../lib/api/court-dates-api';
-import { describeDay, dhakaParts, formatClock, formatLongDay } from '../../../lib/due';
+import { dhakaParts, formatClock } from '../../../lib/due';
 import { sentence } from '../../../lib/format';
 import { useCases, useEvents, useMatterWork } from '../../../lib/queries';
 import { useUrlState } from '../../../lib/use-url-state';
@@ -78,11 +79,7 @@ export function MatterCourtDates({ matterId }: { matterId: string }) {
     past: all.filter((event) => event.status === 'completed' || event.status === 'missed').reverse(),
     cancelled: all.filter((event) => event.status === 'cancelled').reverse(),
   };
-  const days = new Map<string, CourtDate[]>();
-  for (const event of lists[view]) {
-    const { date } = dhakaParts(event.startsAt);
-    days.set(date, [...(days.get(date) ?? []), event]);
-  }
+  const days = byDay(lists[view], (event) => dhakaParts(event.startsAt).date);
   const editing = params.get('edit') === '1';
   const chosen = all.find((event) => event.id === params.get('date'));
   const chosenCase = cases.data.find((item) => item.id === params.get('case'));
@@ -100,11 +97,8 @@ export function MatterCourtDates({ matterId }: { matterId: string }) {
             { value: 'cancelled', label: 'Cancelled', count: lists.cancelled.length },
           ]} />}
           search={add}>
-          {days.size === 0 ? <NoRows title={nothing[view]} /> : [...days].map(([day, onDay]) => (
-            <section key={day} aria-labelledby={`day-${day}`}>
-              <h2 id={`day-${day}`} className="flex flex-wrap items-baseline gap-x-3 border-t bg-sunken px-5 py-2 text-sm font-[600] max-md:px-4">{formatLongDay(day)}<span className="font-normal text-muted">{describeDay(day)}</span></h2>
-              <ul>{onDay.map((event) => <EventRow key={event.id} event={event} onOpen={() => setParams({ date: event.id }, { push: true })} />)}</ul>
-            </section>
+          {days.length === 0 ? <NoRows title={nothing[view]} /> : days.map(([day, onDay]) => (
+            <DaySection key={day} day={day}>{onDay.map((event) => <EventRow key={event.id} event={event} onOpen={() => setParams({ date: event.id }, { push: true })} />)}</DaySection>
           ))}
         </ListSheet>
       )}
