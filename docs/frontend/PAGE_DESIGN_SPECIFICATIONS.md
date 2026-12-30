@@ -129,7 +129,7 @@ The header stays sticky and compacts to reference, title and state on scroll. Ea
 
 ## 8. Notifications and communications (M)
 
-**Built:** notifications. The bell in the sidebar and the phone bar shows how many are unread, in mint and not marigold, because news is not work that waits. It opens a panel with Unread and All. Each entry says who did what, in which Matter and when. It leads to the record and is then read. "Mark all as read" covers what is on screen. The app looks for news every 30 seconds while the page is visible. Screen readers hear when something new arrives. People are told when they join a Matter, get a task or a court date, when their date changes and when they are mentioned, and never about their own action. News from a Matter they can no longer open disappears.
+**Built:** notifications. The bell in the sidebar and the phone bar shows how many are unread, in mint and not marigold, because news is not work that waits. It opens a panel with the newest 50. Each entry says who did what, in which Matter and when. It leads to the record and is then read. "Mark all as read" covers what the panel shows, not news that arrives meanwhile. The app looks for news every 30 seconds while the page is visible. Screen readers hear when something new arrives. People are told when they join a Matter, get a task or a court date, when their date changes and when they are mentioned, and never about their own action. News from a Matter they can no longer open disappears.
 
 Client updates are planned:
 

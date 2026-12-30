@@ -142,9 +142,14 @@ test('the timeline shows what happened and opens it, without naming a restricted
   await expect(sadia.getByRole('dialog').getByRole('heading', { name })).toBeVisible();
 
   const farhan = await as(browser, 'lawyer.shared');
-  for (const tab of ['', '/timeline', '/documents']) {
+  // Newest first, so its entry would be among the first rows. Wait for rows, or an empty page would pass.
+  for (const [tab, loaded] of [
+    ['', farhan.getByText(/ by (Sadia Rahman|Farhan Counsel)/u)],
+    ['/timeline', farhan.getByRole('region', { name: /\d{4}/u })],
+    ['/documents', farhan.getByRole('row').filter({ hasText: 'Statement of claim' })],
+  ] as const) {
     await farhan.goto(url + tab);
-    await expect(farhan.getByText('Statement of claim').first().or(farhan.getByText('Whole timeline'))).toBeVisible();
+    await expect(loaded.first()).toBeVisible();
     await expect(farhan.getByText(name)).toHaveCount(0);
   }
 });
