@@ -136,17 +136,55 @@ describeWithDatabase('Documents of a Matter', () => {
     expect((await open(saved.id, saved.versions[0]!.id)).status).toBe(200);
   });
 
-  it('shows a restricted document only to its people, the Responsible Lawyer and Managing Partners', async () => {
+  describe('restricted documents', () => {
+    const restrict = (id: string, allowed: Actor[], by: Actor = world.lead) =>
+      documents.setAccess(world.orgId, world.matterId, id, { restricted: true, allowedIds: allowed.map((person) => person.membershipId) }, world.as(by));
+    const sees = async (person: Actor, id: string) => (await documents.list(world.orgId, world.matterId, world.as(person))).some((row) => row.id === id);
+
+    it('are named and opened only for the people listed, the Responsible Lawyer and Managing Partners', async () => {
+      const { id, versions } = await upload();
+      const opens = (person: Actor) => documents.download(world.orgId, world.matterId, id, versions[0]!.id, world.as(person));
+      expect(await restrict(id, [])).toMatchObject({ restricted: true, allowed: [] });
+      expect([await sees(world.lead, id), await sees(world.partner, id), await sees(world.teammate, id)]).toEqual([true, true, false]);
+      await expect(opens(world.teammate)).rejects.toMatchObject({ status: 404 });
+      await expect(documents.update(world.orgId, world.matterId, id, details(), world.as(world.teammate))).rejects.toMatchObject({ status: 404 });
+      await expect(restrict(id, [world.teammate], world.teammate)).rejects.toMatchObject({ status: 404 });
+
+      expect(await restrict(id, [world.teammate])).toMatchObject({ allowed: [{ name: 'Tomal Teammate' }] });
+      expect(await sees(world.teammate, id)).toBe(true);
+      await expect(opens(world.teammate)).resolves.toBeDefined();
+      await restrict(id, []);
+      expect(await sees(world.teammate, id)).toBe(false);
+      await restrict(id, [world.teammate]);
+      expect(await documents.setAccess(world.orgId, world.matterId, id, { restricted: false, allowedIds: [world.teammate.membershipId] }, world.as(world.lead))).toMatchObject({ restricted: false, allowed: [] });
+      expect(await sees(world.teammate, id)).toBe(true);
+      expect(await world.prisma.auditLog.count({ where: { action: 'document.access_changed', targetId: id } })).toBe(5);
+    });
+
+    it('are restricted by the Responsible Lawyer only, and to people on the team only', async () => {
+      const { id } = await upload();
+      for (const person of [world.teammate, world.partner]) await expect(restrict(id, [], person)).rejects.toMatchObject({ status: 403 });
+      for (const person of [world.outsider, world.admin, world.stranger]) await expect(restrict(id, [person])).rejects.toMatchObject(field('allowedIds'));
+      await expect(documents.setAccess(world.orgId, world.matterId, id, { restricted: 'yes' }, world.as(world.lead))).rejects.toMatchObject(field('restricted'));
+      await expect(documents.setAccess(world.orgId, world.matterId, id, { restricted: true }, world.as(world.lead))).rejects.toMatchObject(field('allowedIds'));
+      expect(await sees(world.teammate, id)).toBe(true);
+    });
+  });
+
+  it('archives a document and brings it back, and changes nothing in it meanwhile', async () => {
     const { id, versions } = await upload();
-    await world.prisma.document.update({ where: { id }, data: { restricted: true } });
-    const sees = async (person: Actor) => (await documents.list(world.orgId, world.matterId, world.as(person))).some((row) => row.id === id);
-    const opens = (person: Actor) => documents.download(world.orgId, world.matterId, id, versions[0]!.id, world.as(person));
-    expect([await sees(world.lead), await sees(world.partner), await sees(world.teammate)]).toEqual([true, true, false]);
-    await expect(opens(world.teammate)).rejects.toMatchObject({ status: 404 });
-    await expect(documents.update(world.orgId, world.matterId, id, details(), world.as(world.teammate))).rejects.toMatchObject({ status: 404 });
-    await world.prisma.documentAccess.create({ data: { organizationId: world.orgId, documentId: id, membershipId: world.teammate.membershipId } });
-    expect(await sees(world.teammate)).toBe(true);
-    await expect(opens(world.teammate)).resolves.toBeDefined();
+    const archive = (archived: boolean, by: Actor) => documents.setArchived(world.orgId, world.matterId, id, { archived }, world.as(by));
+    await expect(archive(true, world.teammate)).rejects.toMatchObject({ status: 403 });
+    expect(await archive(true, world.lead)).toMatchObject({ archivedAt: expect.any(Date) as Date });
+    expect((await documents.list(world.orgId, world.matterId, world.as(world.teammate))).find((row) => row.id === id)?.archivedAt).toBeInstanceOf(Date);
+    expect((await open(id, versions[0]!.id)).status).toBe(200);
+    const archived = { status: 409, response: { code: 'DOCUMENT_ARCHIVED' } };
+    await expect(documents.update(world.orgId, world.matterId, id, details(), world.as(world.lead))).rejects.toMatchObject(archived);
+    await expect(documents.setAccess(world.orgId, world.matterId, id, { restricted: true, allowedIds: [] }, world.as(world.lead))).rejects.toMatchObject(archived);
+    await expect(documents.addVersion(world.orgId, world.matterId, id, await send('note.txt', Buffer.from('late')), world.as(world.lead))).rejects.toMatchObject(archived);
+    await archive(true, world.partner);
+    expect(await archive(false, world.partner)).toMatchObject({ archivedAt: null, versions: [{ number: 1 }] });
+    expect(await world.prisma.auditLog.findMany({ where: { targetId: id, action: { in: ['document.archived', 'document.restored'] } }, select: { action: true }, orderBy: { at: 'asc' } })).toEqual([{ action: 'document.archived' }, { action: 'document.restored' }]);
   });
 
   it('keeps everyone else out', async () => {
@@ -158,6 +196,8 @@ describeWithDatabase('Documents of a Matter', () => {
     await expectShutOut(world, (req) => documents.create(orgId, matterId, { ...details(), ...file }, req));
     await expectShutOut(world, (req) => documents.update(orgId, matterId, id, details(), req));
     await expectShutOut(world, (req) => documents.addVersion(orgId, matterId, id, file, req));
+    await expectShutOut(world, (req) => documents.setAccess(orgId, matterId, id, { restricted: false }, req));
+    await expectShutOut(world, (req) => documents.setArchived(orgId, matterId, id, { archived: true }, req));
     await expectShutOut(world, (req) => documents.download(orgId, matterId, id, versions[0]!.id, req));
   });
 
@@ -175,6 +215,8 @@ describeWithDatabase('Documents of a Matter', () => {
     const { id, versions } = await upload();
     await world.setState('closed');
     await expect(start('a.pdf', 5)).rejects.toMatchObject({ status: 409, response: { code: 'MATTER_CLOSED' } });
+    await expect(documents.setAccess(world.orgId, world.matterId, id, { restricted: true, allowedIds: [] }, world.as(world.lead))).rejects.toMatchObject({ status: 409 });
+    await expect(documents.setArchived(world.orgId, world.matterId, id, { archived: true }, world.as(world.lead))).rejects.toMatchObject({ status: 409 });
     expect((await open(id, versions[0]!.id)).status).toBe(200);
   });
 });

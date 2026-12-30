@@ -1,7 +1,7 @@
-import { Body, Controller, Get, Header, Param, Patch, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Param, Patch, Post, Put, Req } from '@nestjs/common';
 
 import { AccessGuard } from '../access/access-guard';
-import { readDocumentChange, readNewDocument, readNewVersion, readUploadRequest } from './documents.dto';
+import { readAccess, readArchived, readDocumentChange, readNewDocument, readNewVersion, readUploadRequest } from './documents.dto';
 import { DocumentsService } from './documents.service';
 
 @Controller('orgs/:orgId/matters/:matterId/documents')
@@ -33,6 +33,19 @@ export class DocumentsController {
   async update(@Param('orgId') orgId: string, @Param('matterId') matterId: string, @Param('documentId') documentId: string, @Body() body: unknown, @Req() req: unknown) {
     const access = await this.access.requireMatter(req, orgId, matterId, 'matter.work', { change: true });
     return this.documents.update(access, documentId, readDocumentChange(body, access.requestId));
+  }
+
+  @Put(':documentId/access')
+  async setAccess(@Param('orgId') orgId: string, @Param('matterId') matterId: string, @Param('documentId') documentId: string, @Body() body: unknown, @Req() req: unknown) {
+    const access = await this.access.requireMatter(req, orgId, matterId, 'matter.work', { change: true });
+    return this.documents.setAccess(access, documentId, readAccess(body, access.requestId));
+  }
+
+  @Post(':documentId/archive')
+  @HttpCode(200)
+  async setArchived(@Param('orgId') orgId: string, @Param('matterId') matterId: string, @Param('documentId') documentId: string, @Body() body: unknown, @Req() req: unknown) {
+    const access = await this.access.requireMatter(req, orgId, matterId, 'matter.work', { change: true });
+    return this.documents.setArchived(access, documentId, readArchived(body, access.requestId));
   }
 
   @Post(':documentId/versions')

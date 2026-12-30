@@ -18,6 +18,12 @@ export interface UploadInput {
   kind: FileKind;
 }
 
+export interface AccessInput {
+  restricted: boolean;
+  /** Who may open it besides the Responsible Lawyer and Managing Partners. */
+  allowedIds: string[];
+}
+
 function readKind(input: Input): FileKind {
   return kindOfName(input.text('fileName', 1, 255, 'The file needs a name of up to 255 characters.')) ?? input.fail('fileName', `Choose a ${ALLOWED_TYPES} file.`, 'pdf');
 }
@@ -55,3 +61,12 @@ export const readNewDocument = (body: unknown, requestId: string): DocumentInput
 export const readNewVersion = (body: unknown, requestId: string): UploadInput => read(body, requestId, readUpload);
 
 export const readDocumentChange = (body: unknown, requestId: string): DocumentInput => read(body, requestId, readDetails);
+
+export const readAccess = (body: unknown, requestId: string): AccessInput => read(body, requestId, (input) => {
+  const restricted = input.flag('restricted', 'Choose who can open the document.');
+  const nobody = Array.isArray(input.raw('allowedIds')) && (input.raw('allowedIds') as unknown[]).length === 0;
+  // A document that everyone on the Matter can open has no list.
+  return { restricted, allowedIds: !restricted || nobody ? [] : input.ids('allowedIds', 50, 'Choose up to 50 people from the Matter team.') };
+});
+
+export const readArchived = (body: unknown, requestId: string): boolean => read(body, requestId, (input) => input.flag('archived', 'Say whether the document is archived.'));
