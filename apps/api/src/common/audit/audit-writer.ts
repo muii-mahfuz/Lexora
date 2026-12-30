@@ -29,7 +29,10 @@ export type AuditAction =
   | 'case.created'
   | 'case.updated'
   | 'event.created'
-  | 'event.updated';
+  | 'event.updated'
+  | 'document.uploaded'
+  | 'document.version_added'
+  | 'document.updated';
 
 /** Call within the same transaction as the associated business change. */
 export async function appendAudit(
