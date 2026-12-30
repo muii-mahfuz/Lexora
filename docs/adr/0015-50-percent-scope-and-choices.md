@@ -34,7 +34,12 @@ Work pauses after Phase 2 so that Md can try it.
 | New libraries | `@aws-sdk/client-s3` and `@aws-sdk/s3-request-presigner`, in the API only |
 | Notes | Plain text with mentions. A saved note is not edited; a correcting note is added |
 | Tasks and events | Anyone on the Matter team, and Managing Partners, may change them |
-| Archiving a document | The Responsible Lawyer or a Managing Partner |
+| Archiving a document | The Responsible Lawyer or a Managing Partner. The same people can restore it. An archived document can be read but not changed |
+| Restricting a document | Only the Responsible Lawyer. They and Managing Partners always keep access. Others may be chosen from the Matter team |
+| Notifications | In the app only, looked up every 30 seconds. They hold IDs, so a person who lost access sees nothing |
+| Timeline | Built from the records themselves, not from the audit log |
+| Calendar | A list of thirty days on every screen size. No calendar library is needed until there is a month view |
+| Phone tab bar | Five places at most. The fifth is "More" when a person has more sections |
 | On Hold Matters | Work may go on. Only Closed is read-only |
 | "Due today" | Worked out in Asia/Dhaka for every firm. Times are still stored in UTC |
 | Matter team | Managing Partners can lead or join a Matter (A22, A23) |

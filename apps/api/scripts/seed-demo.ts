@@ -3,6 +3,7 @@ import * as argon2 from 'argon2';
 
 import { StorageService } from '../src/storage/storage.service';
 import { loadDemoData } from './demo-data';
+import { loadDemoLinks } from './demo-links';
 import { loadDemoWork } from './demo-work';
 
 const prisma = new PrismaClient();
@@ -28,6 +29,10 @@ async function main() {
   console.log(work.loaded
     ? `Added work to the demo Matters: ${work.tasks} tasks, ${work.dates} court dates, ${work.documents} documents and ${work.notes} notes.`
     : 'The work in the demo Matters is already there.');
+  const links = await prisma.$transaction((tx) => loadDemoLinks(tx, store), { timeout: 60_000 });
+  console.log(links.loaded
+    ? 'Added a restricted and an archived document, a mention and unread notifications.'
+    : 'The restricted document, mention and notifications are already there.');
 }
 
 main().catch((error: unknown) => {

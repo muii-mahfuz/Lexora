@@ -26,7 +26,7 @@ Firm name at top. Name, email, phone (optional), summary, other parties. Then "C
 
 ## 2. Overview (M)
 
-**Built** for what exists today. The title says how many things need this person. "Waiting for you" lists them, longest waiting first, each with its next action. Beside it are the counts from request to Matter and, for Managing Partners, open Matters by lawyer. The Admin gets people counts. The latest Matters follow. Lawyers see their own Matters. Finance Officers get a plain note until finance exists.
+**Built** for what exists today. The title says how many things need this person. "Waiting for you" lists them, each with its next action: requests, own court dates whose time has passed without a result, own tasks that are late or due today, then people. It shows eight, and a button shows the rest. "Next 14 days" lists the coming court dates of every Matter the person can open. Tasks of the week follow: a Lawyer sees their own, a Managing Partner sees everyone's, the late ones first. Each of these lists shows five and links to its page. Beside them are the counts from request to Matter and, for Managing Partners, open Matters by lawyer. The Admin gets people counts. The latest Matters follow. A Lawyer's list holds the Matters they are on. Finance Officers get a plain note until finance exists.
 
 The table is the plan for later phases.
 
@@ -60,7 +60,7 @@ The table is the plan for later phases.
 
 ### Workspace
 
-**Built so far:** a page per Matter drawn as an open folder, with team, parties, client, billing and the original request. Managing Partners add lawyers and other Managing Partners to the team. The number, title and state stay in view while the page scrolls.
+**Built so far:** a page per Matter drawn as an open folder. Overview has the facts, the latest five things that happened, the next three dates, the team, the parties and the original request. Managing Partners add lawyers and other Managing Partners to the team. The number, title and state stay in view while the page scrolls.
 
 ```text
 [LEX-MAT-2026-001]  Lease dispute            Open
@@ -74,15 +74,15 @@ The header stays sticky and compacts to reference, title and state on scroll. Ea
 
 | Tab | Content |
 |---|---|
-| Overview | Summary, next hearing and deadline, open tasks, checklist, latest five timeline items |
+| Overview | Facts, latest five timeline entries, next three dates, team, parties, original request |
 | Tasks | One list, section 6 |
 | Court dates | Cases, and the hearings, meetings and deadlines around them, section 6 |
 | Documents | Section 5 |
-| Notes | Internal notes, newest first, with those written on tasks. The "Internal" label with a lock is always in view. Text being written stays while another tab is open, in memory only. A saved note cannot be changed. Mentions are planned |
+| Notes | Internal notes, newest first, with those written on tasks. The "Internal" label with a lock is always in view. Text being written stays while another tab is open, in memory only. A saved note cannot be changed. Typing `@` or "Mention someone" offers the people who can open the Matter; they are told, and their name stands out in the note. A notification leads to its note, which is marked |
 | Updates | Drafts and published; only the Responsible Lawyer publishes |
 | Team | Responsible Lawyer and members; Partner or Responsible Lawyer manages; only Lawyers and Partners join |
 | Finance | Time, expenses, invoices, retainer, billing model, by permission |
-| Timeline | Events, tasks, document versions, updates, notes |
+| Timeline | What happened, newest first and grouped by day, with who did it. Filters for court dates, tasks, documents and notes. Each entry opens its record. A document someone may not open is not there for them |
 
 **Edit:** title and billing fields in a panel. State changes are named actions. **Closure:** Responsible Lawyer requests with a reason; open tasks show a warning; Managing Partner approves. Closed Matters show a "Closed, read only" banner and hide edit actions; archive is offered.
 
@@ -105,7 +105,7 @@ The header stays sticky and compacts to reference, title and state on scroll. Ea
 
 ## 6. Tasks and calendar (M)
 
-**Built:** the Tasks and Court dates tabs of a Matter.
+**Built:** the Tasks and Court dates tabs of a Matter, and the Tasks and Calendar pages for all Matters.
 
 - **Task list:** open, mine, done and cancelled, sorted by due day. A row has title, assignee, due day, high or urgent priority, and steps done. The round box finishes a task at once, with Undo in the note. There is no board and no drag and drop.
 - **Task panel:** opens over the list. Status and checklist steps save as soon as they change; the rest is edited in the form.
@@ -114,7 +114,9 @@ The header stays sticky and compacts to reference, title and state on scroll. Ea
 - **Deadlines:** "Overdue 2 days", "Due today", with icon and text.
 - **Court dates:** grouped by day under a written-out date. Upcoming comes first and keeps a date whose time has passed until someone says how it went. The Matter's cases stand beside the list, below it on phones.
 - **Adding a date:** choose hearing, meeting or deadline first. A hearing asks for its case and can add a new one in the same form. The kind cannot change later. Times are read on a clock in Dhaka and stored in UTC.
-- **Calendar (planned):** FullCalendar month, week, agenda; agenda is the mobile default. Kind shown by icon and label. Reminders go 7 days and 1 day before; show them as information.
+- **Tasks page:** open tasks from every Matter this person can open, by due day. "Mine" comes first, "Everyone" beside it. A task can be ticked off here, with Undo. Everything else happens in its Matter, where the row leads.
+- **Calendar page:** thirty days at a time as a list by day, the same on every screen size. Arrows go earlier and later, and "Back to today" returns. Filter by kind, or "Only mine". The first day and the filters are in the address. Cancelled dates are left out, and so is what a Closed Matter left open.
+- **Later:** a month view and reminders. Reminders go 7 days and 1 day before; show them as information.
 
 ## 7. Clients (M)
 
@@ -125,7 +127,11 @@ The header stays sticky and compacts to reference, title and state on scroll. Ea
 - **Contacts:** portal contacts with membership state; invite action. One person may serve several Clients.
 - Finance Officer sees name and billing details only. Lawyers see Clients of their own Matters.
 
-## 8. Communications (M)
+## 8. Notifications and communications (M)
+
+**Built:** notifications. The bell in the sidebar and the phone bar shows how many are unread, in mint and not marigold, because news is not work that waits. It opens a panel with the newest 50. Each entry says who did what, in which Matter and when. It leads to the record and is then read. "Mark all as read" covers what the panel shows, not news that arrives meanwhile. The app looks for news every 30 seconds while the page is visible. Screen readers hear when something new arrives. People are told when they join a Matter, get a task or a court date, when their date changes and when they are mentioned, and never about their own action. News from a Matter they can no longer open disappears.
+
+Client updates are planned:
 
 No inbox and no chat. A "Mentions and updates" view lists, for permitted Matters, mentions of me and client updates (draft, published). Notes and updates are written inside the Matter, with the labels in the rulebook.
 

@@ -245,6 +245,10 @@ Additional rules:
 - A file goes from the browser straight to a temporary place in storage, whose address holds the firm, the Matter and the person. The API then copies it, checks the copy's size and content, and only then records the version. See `documents.service.ts`. Never record a file under a key that an upload link was given for.
 - A test for something inside a Matter starts from `matterWorld()` in `test/support/matter-world.ts`. Run `expectShutOut` on every endpoint: it tries an unassigned lawyer, an admin and another firm.
 - A write inside a Matter calls `holdMatterState(...)` first in its own transaction, because the Matter can close after the guard looked. A list, count or search of Matter content starts from `visibleMatters(actor)`. Both are in `apps/api/src/access/matter-scope.ts`.
+- `test/every-endpoint.integration.spec.ts` asks the running API for its routes and tries each one without a session, from another firm, and, inside a Matter, as an unassigned lawyer and an Admin. A new endpoint is covered by itself. Check access before you read the body, or the test fails.
+- Every read of documents starts from `openDocuments(access)` in `matter-scope.ts`, also when only a name or a count is shown. It leaves out restricted documents that the person may not open.
+- Tell people about a change with `notify(...)` from `notifications/notify.ts`, inside the write's own transaction. It stores IDs only. Names are read, and access is checked again, when the notification is shown.
+- A request the page makes by itself, such as looking for new notifications, sends `x-lexora-background: 1`. It then does not keep an unattended session open.
 - A role is not equivalent to Matter access. Organization Admin status alone does not grant Matter access.
 - Never authorize based only on a hidden/disabled UI control or a client-supplied role.
 - Avoid IDOR: a valid UUID is not proof that the caller may access the record.
