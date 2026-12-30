@@ -20,10 +20,15 @@ function keepOpenForNotes(event: { target: EventTarget | null; detail: { origina
   if ((event.detail.originalEvent.target as Element | null)?.closest('[data-sonner-toaster]')) event.preventDefault();
 }
 
+/** Escape closes an open list of suggestions first, and the panel only after that. */
+function keepOpenForLists(event: KeyboardEvent) {
+  if ((event.target as Element | null)?.closest('[data-keeps-escape]')) event.preventDefault();
+}
+
 const scrim = 'fixed inset-0 z-40 bg-overlay data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in';
 
 /** A panel from the right for reading a record or a short form. Full width on phones. */
-export function Panel({ open, onOpenChange, title, description, children, footer, reading = false }: {
+export function Panel({ open, onOpenChange, title, description, children, footer, reading = false, flush = false }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: ReactNode;
@@ -32,6 +37,8 @@ export function Panel({ open, onOpenChange, title, description, children, footer
   footer?: ReactNode;
   /** For a record with fields that save at once. Focus starts on Close, so an arrow key cannot change one by accident. */
   reading?: boolean;
+  /** For lists whose rows run edge to edge. */
+  flush?: boolean;
 }) {
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
@@ -40,6 +47,7 @@ export function Panel({ open, onOpenChange, title, description, children, footer
         <RadixDialog.Content
           aria-describedby={undefined}
           onInteractOutside={keepOpenForNotes}
+          onEscapeKeyDown={keepOpenForLists}
           onOpenAutoFocus={reading ? undefined : focusFirstField}
           className="fixed inset-y-0 right-0 z-40 flex w-full max-w-[520px] flex-col bg-raised shadow-lift outline-none data-[state=closed]:animate-panel-out data-[state=open]:animate-panel-in"
         >
@@ -50,7 +58,7 @@ export function Panel({ open, onOpenChange, title, description, children, footer
             </div>
             <RadixDialog.Close asChild><Button variant="ghost" size="icon" className="-mt-1 -mr-2" aria-label="Close"><X /></Button></RadixDialog.Close>
           </header>
-          <div className="flex-1 overflow-y-auto px-6 py-6 max-md:px-4">{children}</div>
+          <div className={cn('flex-1 overflow-y-auto', !flush && 'px-6 py-6 max-md:px-4')}>{children}</div>
           {footer && <footer className="flex items-center justify-between gap-3 border-t px-6 py-4 max-md:px-4">{footer}</footer>}
         </RadixDialog.Content>
       </RadixDialog.Portal>

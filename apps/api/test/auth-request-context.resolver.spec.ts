@@ -5,11 +5,12 @@ const actor = { identityId: 'identity', organizationId: ORG, membershipId: 'memb
 
 function setup(identityId: string | null = 'identity', found: unknown = actor) {
   const getActor = jest.fn().mockResolvedValue(found);
+  const authenticate = jest.fn().mockResolvedValue(identityId);
   const resolver = new AuthRequestContextResolver(
-    { authenticate: jest.fn().mockResolvedValue(identityId) } as never,
+    { authenticate } as never,
     { getActor } as never,
   );
-  return { resolver, getActor };
+  return { resolver, getActor, authenticate };
 }
 
 describe('AuthRequestContextResolver malformed IDs', () => {
@@ -36,5 +37,17 @@ describe('AuthRequestContextResolver malformed IDs', () => {
   it('accepts well-formed IDs', async () => {
     const { resolver } = setup();
     await expect(resolver.resolve({ method: 'GET', params: { id: ORG } }, ORG)).resolves.toMatchObject({ actor });
+  });
+});
+
+describe('AuthRequestContextResolver background requests', () => {
+  it('takes only a marked GET as made by the page itself', async () => {
+    const { resolver, authenticate } = setup();
+    const active = async (method: string, headers: Record<string, string>) => {
+      await resolver.resolve({ method, headers }, ORG);
+      return (authenticate.mock.lastCall as [unknown, { active: boolean }])[1].active;
+    };
+    expect(await active('GET', { 'x-lexora-background': '1' })).toBe(false);
+    expect(await active('GET', {})).toBe(true);
   });
 });

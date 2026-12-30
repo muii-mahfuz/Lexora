@@ -93,7 +93,7 @@ describeWithDb('M4 PostgreSQL decisions, Matters, and dashboard', () => {
         role: 'lawyer', state: 'active',
       },
     });
-    const assignResult = await matters.assignLawyer(fixture.organization.id, created!.id, assigned.id, fixture.partnerIdentity.id, 'm4-assign');
+    const assignResult = await matters.assignLawyer(fixture.organization.id, created!.id, assigned.id, { identityId: fixture.partnerIdentity.id, membershipId: fixture.partner.id }, 'm4-assign');
     expect(assignResult.ok).toBe(true);
     const overview = await dashboard.getOverview(fixture.organization.id, {
       identityId: fixture.partnerIdentity.id,
@@ -152,7 +152,7 @@ describeWithDb('M4 PostgreSQL decisions, Matters, and dashboard', () => {
     let assigning: ReturnType<MattersService['assignLawyer']> | undefined;
     await prisma.$transaction(async (tx) => {
       await tx.matter.update({ where: { id: matterId }, data: { state: 'closed' } });
-      assigning = matters.assignLawyer(fixture.organization.id, matterId, late.id, fixture.partnerIdentity.id, 'm4-late');
+      assigning = matters.assignLawyer(fixture.organization.id, matterId, late.id, { identityId: fixture.partnerIdentity.id, membershipId: fixture.partner.id }, 'm4-late');
       await new Promise((resolve) => setTimeout(resolve, 150));
     });
 
@@ -177,7 +177,7 @@ describeWithDb('M4 PostgreSQL decisions, Matters, and dashboard', () => {
     expect(accepted).toMatchObject({ ok: true, data: { responsibleLawyerId: partner.id } });
     const matterId = (accepted as { data: { id: string } }).data.id;
 
-    const assign = async (membership: Promise<{ id: string }>) => matters.assignLawyer(organization.id, matterId, (await membership).id, partnerIdentity.id, 'm4-join');
+    const assign = async (membership: Promise<{ id: string }>) => matters.assignLawyer(organization.id, matterId, (await membership).id, { identityId: partnerIdentity.id, membershipId: partner.id }, 'm4-join');
     expect(await assign(join('managing_partner'))).toMatchObject({ ok: true, data: { alreadyAssigned: false } });
     for (const refused of [join('managing_partner', 'suspended'), join('organization_admin'), join('intake_officer'), join('finance_officer')]) {
       expect(await assign(refused)).toMatchObject({ ok: false, code: 'LAWYER_NOT_FOUND' });

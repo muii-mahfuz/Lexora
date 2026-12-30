@@ -14,7 +14,8 @@ export class SessionService {
     await this.sessions.revokeSession(sessionId, new Date());
   }
 
-  async authenticate(sessionId: string | undefined): Promise<string | null> {
+  /** `active: false` is for a request that the page makes by itself. It does not keep an unattended session open. */
+  async authenticate(sessionId: string | undefined, { active = true }: { active?: boolean } = {}): Promise<string | null> {
     if (!sessionId) {
       return null;
     }
@@ -30,6 +31,7 @@ export class SessionService {
       return null;
     }
 
+    if (!active) return session.identityId;
     // Activity must never slide the absolute deadline set at login.
     const touched = await this.sessions.updateLastSeen(sessionId, now, session.expiresAt);
     return touched && new Date() < session.expiresAt ? session.identityId : null;

@@ -21,11 +21,12 @@ import { useMedia } from '../../lib/use-media';
 import { waitingFor } from '../../lib/waiting';
 import { BrandMark, Wordmark } from './brand';
 import { CommandPalette } from './command-palette';
+import { NotificationBell, NotificationNews, NotificationPanel } from './notifications';
 
 const icons: Record<SectionKey, typeof Inbox> = { overview: LayoutDashboard, intake: Inbox, matters: Briefcase, clients: Building2, people: Users };
 const SIDEBAR_KEY = 'lexora-sidebar';
 
-interface ShellProps { sections: Section[]; value: FirmValue; context: SafeAuthContext; signOut: () => void; onSearch: () => void }
+interface ShellProps { sections: Section[]; value: FirmValue; context: SafeAuthContext; signOut: () => void; onSearch: () => void; onNews: () => void }
 
 /** How many things in each section wait for this person. */
 function useWaitingCounts(value: FirmValue): Partial<Record<SectionKey, number>> {
@@ -63,7 +64,7 @@ function AccountItems({ email, signOut }: { email: string; signOut: () => void }
 
 const sideControl = 'flex items-center rounded-md text-left transition-colors duration-120 hover:bg-side-ink/8 data-[state=open]:bg-side-ink/8';
 
-function Sidebar({ sections, value, context, signOut, onSearch, compact, onToggle }: ShellProps & { compact: boolean; onToggle?: () => void }) {
+function Sidebar({ sections, value, context, signOut, onSearch, onNews, compact, onToggle }: ShellProps & { compact: boolean; onToggle?: () => void }) {
   const pathname = usePathname();
   const counts = useWaitingCounts(value);
   const { firm, identity } = value;
@@ -81,8 +82,9 @@ function Sidebar({ sections, value, context, signOut, onSearch, compact, onToggl
       </div>
 
       <div className="px-3">{compact ? <Tooltip label="Search">{search}</Tooltip> : search}</div>
+      <div className="mt-2 px-3"><NotificationBell variant={compact ? 'compact' : 'wide'} onOpen={onNews} /></div>
 
-      <nav aria-label="Main" className="mt-5 flex-1 overflow-y-auto px-3">
+      <nav aria-label="Main" className="mt-3 flex-1 overflow-y-auto px-3 pt-1">
         <ul className="grid gap-1">
           {sections.map((section) => {
             const Icon = icons[section.key];
@@ -126,11 +128,12 @@ function Badge({ count, className }: { count: number; className?: string }) {
   return <span className={cn('min-w-5 rounded-full bg-mark px-1.5 text-center text-xs leading-5 font-[640] text-on-mark tabular-nums', className)}>{count}<span className="sr-only"> waiting for you</span></span>;
 }
 
-function PhoneTopBar({ value, context, signOut, onSearch }: ShellProps) {
+function PhoneTopBar({ value, context, signOut, onSearch, onNews }: ShellProps) {
   const { firm, identity } = value;
   return (
     <header className="on-side sticky top-0 z-30 flex h-14 items-center gap-1 bg-side pr-2 pl-4 text-side-ink md:hidden">
       <Link href={firmPath(value.orgId)} aria-label="Lexora, overview" className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-sm"><BrandMark onDark /><span className="truncate text-sm font-[600]">{firm.organizationName}</span></Link>
+      <NotificationBell variant="phone" onOpen={onNews} />
       <button type="button" aria-label="Search this firm" onClick={onSearch} className="grid size-11 shrink-0 place-items-center rounded-md"><Search className="size-5" aria-hidden="true" /></button>
       <Menu trigger={<button type="button" aria-label={`Account: ${identity.fullName}`} className="grid size-11 shrink-0 place-items-center rounded-md"><span aria-hidden="true" className="grid size-8 place-items-center rounded-full bg-side-ink/14 text-xs font-[600]">{initials(identity.fullName)}</span></button>}>
         <FirmItems context={context} current={firm.organizationId} />
@@ -184,6 +187,7 @@ export function FirmShell({ orgId, children }: { orgId: string; children: ReactN
   const [compact, setCompact] = useState(false);
   const wide = useMedia('(min-width: 1024px)');
   const [searching, setSearching] = useState(false);
+  const [news, setNews] = useState(false);
 
   useEffect(() => { try { setCompact(localStorage.getItem(SIDEBAR_KEY) === 'compact'); } catch { /* Default width. */ } }, []);
 
@@ -219,7 +223,7 @@ export function FirmShell({ orgId, children }: { orgId: string; children: ReactN
   if (!value || !me.data) return <ShellSkeleton />;
 
   const sections = firmSections(orgId, value.firm.permissions);
-  const shared: ShellProps = { sections, value, context: me.data, signOut: () => void signOut(), onSearch: () => setSearching(true) };
+  const shared: ShellProps = { sections, value, context: me.data, signOut: () => void signOut(), onSearch: () => setSearching(true), onNews: () => setNews(true) };
   return (
     <FirmProvider value={value}>
       <a href="#main" className="fixed top-2 left-2 z-50 -translate-y-16 rounded-md bg-primary px-4 py-2 text-sm text-on-primary transition-transform focus:translate-y-0">Skip to content</a>
@@ -231,6 +235,8 @@ export function FirmShell({ orgId, children }: { orgId: string; children: ReactN
         </main>
       </div>
       <PhoneTabs sections={sections} value={value} />
+      <NotificationPanel open={news} onOpenChange={setNews} />
+      <NotificationNews />
       <CommandPalette open={searching} onOpenChange={setSearching} sections={sections} signOut={() => void signOut()} />
     </FirmProvider>
   );

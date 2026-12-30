@@ -37,6 +37,13 @@ describe('SessionService', () => {
     );
   });
 
+  it('does not count a request the page made by itself as activity', async () => {
+    await expect(service.authenticate(session.id, { active: false })).resolves.toBe('identity');
+    expect(repository.updateLastSeen).not.toHaveBeenCalled();
+    jest.setSystemTime(now + 8 * hour);
+    await expect(service.authenticate(session.id, { active: false })).resolves.toBeNull();
+  });
+
   it.each([
     null,
     { ...session, identityId: '' },
