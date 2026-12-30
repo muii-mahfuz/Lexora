@@ -35,5 +35,5 @@ After pulling a change to the name-matching rule, run `pnpm db:renormalize-names
 For staff access, firm managers can open **People and access** from the firm page. Invitation messages go to the development-only local inbox at `https://localhost:3000/dev/inbox`; it is an in-memory demo inbox that clears when the API restarts. Production does not expose this route. Privileged role invitations wait for a different active manager's approval. If no other manager is eligible, set `LEXORA_OPERATOR_IDENTITY_ID` to the trusted operator Identity ID and run `pnpm invitation:approve-operator <invitation-id>`. The command records the operator decision and prints the one-time link for controlled delivery.
 
 ## Read first
-`AGENTS.md`, then `docs/`. Grill answers and front-end rules are proposals until the team approves them.
+`AGENTS.md`, then `docs/`. ADR 0015 says what is being built now and which grill answers are adopted.
 

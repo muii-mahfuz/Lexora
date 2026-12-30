@@ -9,7 +9,7 @@ This is the entry document. The latest redesign brought the dark green shell, wh
 The redesign of 29 December 2026 was made by Claude with the `ui-ux-pro-max` skill, at Md's request. Its UI and UX guidance was used for the review and the redesign, and its brand guidance for the logo, tagline and voice.
 
 - The skill gave suggestions, not decisions. It proposed navy and gold with EB Garamond. We kept green, because the team had already dropped navy, and Anek, because EB Garamond has no Bangla.
-- If you use the skill again, give it these documents first. Where its advice differs from them, these documents win.
+- Use the skill for every screen change (ADR 0015): once to plan the screen, once to review it. Give it these documents first. Where its advice differs from them, these documents win.
 - Do not let it generate colours or design files into the repo. `apps/web/app/globals.css` is the only source of tokens.
 
 ## Document map
@@ -148,13 +148,13 @@ Never place a toggle that turns a note into an update. They are separate objects
 
 ## Open questions
 
-Do not answer these in code. Raise them with the team.
+Do not answer these in code. Raise them with Md.
 
-1. Which non-privileged roles can a Managing Partner assign? `role.assign` defaults to Admin only.
+1. Settled: a Managing Partner can invite any staff role except Organization Admin and Managing Partner. The API already works this way.
 2. Who can put a Matter On Hold?
 3. Who prepares credit notes, and who sets a Matter's billing model and rate?
 4. Saved views have no data model. Proposed: keep them per browser for now.
 5. Global search needs a permission-filtered search API that is not yet specified.
-6. Is rich text wanted? Note and update bodies are undefined; Tiptap would set a storage format.
+6. Settled for notes: plain text with mentions (ADR 0015). Client updates are still open.
 7. Should the client portal ever show deadlines or messages? Today it does not.
 8. Is Bangla interface text needed? This package assumes English, with Bangla names supported.
