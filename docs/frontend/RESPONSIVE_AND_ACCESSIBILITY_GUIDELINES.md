@@ -6,9 +6,9 @@ Desktop first, because legal work compares many records. Mobile covers checking 
 
 | Area | desktop 1440+ | laptop 1024–1439 | tablet 768–1023 | mobile under 768 |
 |---|---|---|---|---|
-| Sidebar | Expanded | Expanded or collapsed | Drawer | Drawer |
+| Sidebar | Expanded or collapsed | Expanded or collapsed | Collapsed | None: green bar on top, tab bar at the bottom |
 | Side panel | Inline 400 | Inline 320 | Overlay | Full screen |
-| Tables | All columns | Core plus optional | 4 to 5 columns | List rows |
+| Tables | All columns | All columns | All columns | List of records without `wideOnly` columns |
 | Matter tabs | All | Overflow menu | Scroll | Select |
 | Dialogs | Sized | Sized | Sized, 32 margin | Full screen, actions pinned bottom |
 | Forms | 640 column | Same | Same | Full width, 44 controls, 16 text |
@@ -25,7 +25,7 @@ Mobile must support tasks, deadlines, notifications, Matter summaries, documents
 | Contrast | Text 4.5:1; large text, icons, control borders and focus 3:1; test both themes |
 | Colour | Never the only signal |
 | Keyboard | Everything operable; logical order; no traps; drag has a menu alternative |
-| Focus | 2 px ring, 2 px offset; never hidden behind sticky bars (use `scroll-margin`) |
+| Focus | 2 px ring, 2 px offset; never hidden behind sticky bars (`scroll-padding` in `globals.css` covers the phone bars) |
 | Skip link | "Skip to content" first |
 | Structure | One `h1`; `header`, `nav`, `main`; no skipped heading levels |
 | Screen readers | Named controls; route change sets the title and focuses the `h1`; live region for saves and result counts |

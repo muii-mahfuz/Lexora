@@ -4,6 +4,8 @@
 **Applies to:** every human contributor, AI coding agent, branch, package and pull request  
 **Stack baseline:** pnpm workspaces, Node.js 22+, TypeScript strict, Next.js App Router, React, NestJS, PostgreSQL/Prisma direction  
 
+> **Since ADR 0015 (30 December 2026) there is no team split.** Md runs the project and merges; Claude builds. Where this document says owner, teammate or team, read it as: Claude follows the rule, a separate code review checks it, and Md settles open questions. Section 3 keeps the areas only to show what belongs together.
+
 This document defines how Lexora code is written, organized, tested, reviewed and merged. Its purpose is to keep independently developed features compatible and to reduce merge conflicts, syntax errors, regressions and security mistakes.
 
 ## 1. Authority and conflict resolution
@@ -36,7 +38,7 @@ If two documents disagree, do not silently choose one. Stop, ask the relevant ow
 
 ## 3. Ownership and coordination
 
-Use the ownership assignments in `AGENTS.md` as the source of truth:
+These were the four areas of the 30% update:
 
 | Owner | Primary area |
 |---|---|
@@ -237,6 +239,8 @@ Security rules apply to every endpoint, background job, file operation and data 
 Additional rules:
 
 - Apply the access guard to every protected endpoint. Public routes must be explicitly marked public and reviewed.
+- The guard is `AccessGuard` in `apps/api/src/access/access-guard.ts`. The first line of a firm endpoint is `require(...)`, or `requireMatter(...)` when its path names a Matter. Add `{ change: true }` when it changes the Matter or anything in it, so that a Closed Matter is refused with 409 `MATTER_CLOSED`.
+- A write inside a Matter calls `holdMatterState(...)` first in its own transaction, because the Matter can close after the guard looked. A list, count or search of Matter content starts from `visibleMatters(actor)`. Both are in `apps/api/src/access/matter-scope.ts`.
 - A role is not equivalent to Matter access. Organization Admin status alone does not grant Matter access.
 - Never authorize based only on a hidden/disabled UI control or a client-supplied role.
 - Avoid IDOR: a valid UUID is not proof that the caller may access the record.

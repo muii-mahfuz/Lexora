@@ -1,14 +1,23 @@
 # Lexora frontend design rulebook
 
-**The Intelligence Behind Legal Operations.** Dated 24 December 2026. Status: proposed, awaiting team approval.
+**Every matter in its place.** Dated 24 December 2026. Redesigned 26 December 2026, and again on 29 December 2026 around the next decision.
 
-This is the entry document. It replaces the earlier one-page front-end rulebook, including its colours (green primary) and font (IBM Plex Sans).
+This is the entry document. The latest redesign brought the dark green shell, white sheets on a pale desk, the phone tab bar, and evidence beside the decision.
+
+## How this design was made
+
+The redesign of 29 December 2026 was made by Claude with the `ui-ux-pro-max` skill, at Md's request. Its UI and UX guidance was used for the review and the redesign, and its brand guidance for the logo, tagline and voice.
+
+- The skill gave suggestions, not decisions. It proposed navy and gold with EB Garamond. We kept green, because the team had already dropped navy, and Anek, because EB Garamond has no Bangla.
+- Use the skill for every screen change (ADR 0015): once to plan the screen, once to review it. Give it these documents first. Where its advice differs from them, these documents win.
+- Do not let it generate colours or design files into the repo. `apps/web/app/globals.css` is the only source of tokens.
 
 ## Document map
 
 | File | Answers |
 |---|---|
 | `FRONTEND_DESIGN_RULEBOOK.md` | Identity, principles, shell, roles, consistency rules, open questions |
+| `BRAND.md` | Name, logo, tagline, voice, and when the firm's name leads |
 | `DESIGN_TOKENS.md` | Every colour, type, space, radius, shadow, breakpoint and motion value |
 | `COMPONENT_GUIDELINES.md` | Each reusable component |
 | `MOTION_AND_INTERACTION_GUIDELINES.md` | Hover, transitions, feedback, reduced motion |
@@ -23,7 +32,7 @@ This is the entry document. It replaces the earlier one-page front-end rulebook,
 | Brief says | Project decision | This package does |
 |---|---|---|
 | Law firms and corporate legal departments | Law firms only, Bangladesh first (ADR 0001) | Designs for law firms |
-| Tagline "Legal Operation" | Briefing: "Legal Operations" | Uses "Operations" |
+| Tagline "The Intelligence Behind Legal Operations" | No AI in the first release | Uses "Every matter in its place" |
 | Contacts as a main section | Contacts are Client portal contacts | Puts contacts inside the Client profile |
 | Internal and external messaging | Comments, internal notes, mentions and published updates; no chat (A31) | No messaging inbox |
 | Registration | Joining is by invitation only (ADR 0005) | No sign-up page |
@@ -39,36 +48,48 @@ This is the entry document. It replaces the earlier one-page front-end rulebook,
 | The Matter is always visible inside its workspace | Prevents filing a document or note on the wrong Matter |
 | Internal and client-visible are never styled alike | Accidental disclosure is the worst failure in this product |
 | Density with order: compact tables, generous section gaps | Daily users need many rows without losing grouping |
+| Evidence on the left, action on the right | A person should see the facts while deciding |
+| Say what waits for this person | The next decision is the reason they opened the app |
 | Colour means action or status | Decorative colour hides the signals that matter |
 | One action, one name | "Publish update" leads to "Update published", so users trust the result |
 | Permission shapes the interface; the server enforces it | A hidden button is convenience, not security |
 
 ## Identity
 
-Calm navy frame, white working surface, muted blue for anything clickable. The signature element is the **Matter reference tab**: a small outlined tab with a heavier left edge holding `LEX-MAT-2026-001`. It appears wherever a Matter is named, so the eye learns one shape. Why: it is the one identifier every role shares.
+**A law firm's case file.** The Matter number sits on a file tab, a Matter page is an open folder, and every request visibly travels one path: Registered, Conflict check, Decision, Matter opened. When a request is accepted, the number is stamped. Everything around these stays quiet.
 
-No gradients, illustrations of gavels or scales, glass effects or decorative charts.
+Dark bottle green shell, white sheets on a pale desk, green for action, marigold for what waits, Anek in both scripts. No gradients, pictures of gavels or scales, glass effects or decorative charts.
 
 ## Application shell
 
 ```text
-+----------------+---------------------------------------------+
-| Firm switcher  | Breadcrumbs        Search  + Create  🔔  ?  U |  56 px
-+----------------+---------------------------------------------+
-| Overview       | Page title                  [Primary action]|
-| Intake         | Tabs or filters                             |
-| Matters        |                                             |
-| ...            | Content                        [Side panel] |
-| Settings       |                                             |
-+----------------+---------------------------------------------+
-  248 px (64 collapsed)
++------------------+-----------------------------------------------+
+| Lexora        [<]| Intake >                                      |
+| [ Search    ^K ] | Page title                    [Main action]   |
+|                  |                                               |
+| Overview         | +-----------------------------+ +-----------+ |
+| Intake       (3) | | White sheet: what is known  | | Sheet:    | |
+| Matters          | |                             | | what to do| |
+| Clients          | +-----------------------------+ +-----------+ |
+| People       (1) |                                               |
+|                  |                                               |
+| Firm           v |                                               |
+| Name, role     v |                                               |
++------------------+-----------------------------------------------+
+  240 px (72 collapsed)
 ```
 
 ### Sidebar
 
-Navy, full height, scrolls on its own. Expanded 248 px, collapsed 64 px. Items are 40 px high with a 20 px icon, 12 px gap and 4 px between items. The active item has a lighter navy fill and a 3 px blue bar on the left, so it is not marked by colour alone. Collapsed items show tooltips after 300 ms. The collapse choice is remembered per browser. Width animates for 200 ms. Below 1024 px it becomes an overlay drawer.
+Top: logo and search. Bottom: firm switcher, then the account menu with theme and sign out. Each item has an icon; collapsed items show a tooltip. The collapse choice is saved per browser. From 768 to 1023 px the sidebar is always collapsed.
 
-Top: firm switcher (name, role in that firm). Switching clears cached data and opens that firm's Overview. Bottom: user name, profile, settings, help link.
+A marigold number beside an item counts what waits for this person, from `lib/waiting.ts`. The Overview list and the request pager use the same function, so the numbers always agree.
+
+### Phone
+
+Below 768 px there is no sidebar. A green bar on top has the logo, firm name, search and account. The sections sit in a tab bar at the bottom, within reach of a thumb.
+
+The table below is the full plan. Build only sections that have a backend; do not add placeholder pages.
 
 | Item | Admin | Partner | Lawyer | Intake | Finance |
 |---|---|---|---|---|---|
@@ -84,20 +105,13 @@ Top: firm switcher (name, role in that firm). Switching clears cached data and o
 
 This table shows default roles. Build the menu from returned permissions, never from this table in code. Items a person cannot use are absent, not disabled. No group nests deeper than one level.
 
-### Top bar
+### Search
 
-| Element | Behaviour |
-|---|---|
-| Breadcrumbs | Shown two or more levels deep; last item is not a link |
-| Search | `Ctrl/⌘ K`. Matter reference and title, Client name, document name, category and tags, filtered by permission. No content search before the AI phase |
-| Create | Menu of only what the person may create. No "New matter": Matters come from accepted intake |
-| Notifications | Unread count, panel of latest items, "Mark all read"; each opens its record |
-| Help | Static guide and contact link; no support ticketing |
-| User | Profile, theme, log out |
+Opens from the sidebar, the phone bar or `Ctrl/⌘ K`. It finds Matters, clients, intake requests, pages and actions the person may use. No content search before the AI phase.
 
 ### Workspace
 
-Page padding 32 px desktop, 24 px tablet, 16 px mobile. Lists and tables use full width up to 1440 px; forms 640 px; reading text 720 px. Page header: title, one line of context, one primary action on the right, then tabs or filters. 24 px between sections.
+Page padding 32 px desktop, 24 px tablet, 16 px mobile. Content up to 1320 px wide; reading text up to 70 characters. Page header: title, one line of context, main action on the right, then tabs and search.
 
 ## Role-aware rules
 
@@ -113,8 +127,10 @@ Page padding 32 px desktop, 24 px tablet, 16 px mobile. Lists and tables use ful
 | | Internal | Client-visible |
 |---|---|---|
 | Label | "Internal" with lock icon | "Visible to client" with eye icon |
-| Editor surface | White | Blue tint with a banner naming the Client |
+| Editor surface | White `sheet` | Green `tint`, under a dark green `side` banner with the eye icon and "Visible to" with the Client's name |
 | Commit button | "Save note" | "Publish to client", then confirm |
+
+The label, icon and banner carry the meaning; the colour only supports them. Do not use marigold, amber or red here, because those say that something waits or went wrong.
 
 Never place a toggle that turns a note into an update. They are separate objects.
 
@@ -122,28 +138,23 @@ Never place a toggle that turns a note into an update. They are separate objects
 
 | Thing | Rule |
 |---|---|
-| Spacing | 4 px grid; steps 4, 8, 12, 16, 24, 32, 48 |
-| Radius | 6 controls, 8 cards and tables, 12 dialogs, full for avatars and badges |
-| Shadow | None on cards; level 1 menus, level 2 dialogs and drawers |
-| Icons | Lucide; 16 in buttons and tables, 20 in navigation |
-| Heights | Buttons and inputs 36 desktop, 44 touch |
-| Tables | Rows 44 comfortable, 36 compact |
-| Modals | 400 confirm, 560 form, 800 preview |
-| Drawer or page | Drawer to glance or make a short edit; page for anything with its own tabs or link |
-| Card or table | Table for comparing records; card for a summary or a Kanban item. No cards inside cards |
-| Empty state | One sentence and at most one action |
-| Status | Text badge with the shared status map |
-| Timing | Motion tokens only |
+| Colour, type, radius, shadow | Tokens only, see `DESIGN_TOKENS.md` |
+| Icons | Lucide; 16 in buttons and menus, 18 in navigation |
+| Panel or page | Panel to glance or fill a short form; page for anything with its own work or link |
+| Filters and open panels | Kept in the address, so Back and shared links work |
+| Risky actions | Always confirmed, always in a menu or dialog, never a bare button in a table |
+| Empty state | Why it is empty and one next step |
+| Status and timing | One shared map, one motion table |
 
 ## Open questions
 
-Do not answer these in code. Raise them with the team.
+Do not answer these in code. Raise them with Md.
 
-1. Which non-privileged roles can a Managing Partner assign? `role.assign` defaults to Admin only.
+1. Settled: a Managing Partner can invite any staff role except Organization Admin and Managing Partner. The API already works this way.
 2. Who can put a Matter On Hold?
 3. Who prepares credit notes, and who sets a Matter's billing model and rate?
 4. Saved views have no data model. Proposed: keep them per browser for now.
 5. Global search needs a permission-filtered search API that is not yet specified.
-6. Is rich text wanted? Note and update bodies are undefined; Tiptap would set a storage format.
+6. Settled for notes: plain text with mentions (ADR 0015). Client updates are still open.
 7. Should the client portal ever show deadlines or messages? Today it does not.
 8. Is Bangla interface text needed? This package assumes English, with Bangla names supported.

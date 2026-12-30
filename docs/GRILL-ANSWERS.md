@@ -1,6 +1,6 @@
 # Grill answers
 
-Answered by Claude on 2026-12-24 because the team asked it to grill itself. These are **proposed, not team-approved**. Change any of them before building. Earlier team decisions (ADRs 0001 to 0011) still stand. Numbers are cited by the other files.
+Answered by Claude on 2026-12-24 because the team asked it to grill itself. These are **proposed, not team-approved**. Change any of them before building. **A21 to A31 were adopted for the 50% update by ADR 0015**, which also lists what is left for later. Earlier team decisions (ADRs 0001 to 0011) still stand. Numbers are cited by the other files.
 
 ## Scope
 

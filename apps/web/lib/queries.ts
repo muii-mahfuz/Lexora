@@ -1,0 +1,53 @@
+'use client';
+
+import { useQuery } from '@tanstack/react-query';
+
+import { createClientsIntakeApi } from './api/intake-api';
+import { getMatter, listMatters } from './api/matters-api';
+import { listInvitations, listMembers } from './api/people-api';
+import { useFirm } from './firm-context';
+
+// Every key starts with the firm, so one firm's data can never answer for another.
+export const keys = {
+  clients: (orgId: string) => [orgId, 'clients'] as const,
+  intakes: (orgId: string) => [orgId, 'intake'] as const,
+  intake: (orgId: string, id: string) => [orgId, 'intake', id] as const,
+  matches: (orgId: string, id: string) => [orgId, 'intake', id, 'matches'] as const,
+  matters: (orgId: string) => [orgId, 'matters'] as const,
+  matter: (orgId: string, id: string) => [orgId, 'matters', id] as const,
+  members: (orgId: string) => [orgId, 'members'] as const,
+  invitations: (orgId: string) => [orgId, 'invitations'] as const,
+};
+
+export function useClients() {
+  const { orgId, can } = useFirm();
+  return useQuery({ queryKey: keys.clients(orgId), queryFn: () => createClientsIntakeApi(orgId).listClients(), enabled: can('client.manage') });
+}
+export function useIntakes() {
+  const { orgId, can } = useFirm();
+  return useQuery({ queryKey: keys.intakes(orgId), queryFn: () => createClientsIntakeApi(orgId).listIntakeRequests(), enabled: can('intake.register') });
+}
+export function useIntake(id: string) {
+  const { orgId } = useFirm();
+  return useQuery({ queryKey: keys.intake(orgId, id), queryFn: () => createClientsIntakeApi(orgId).getIntakeRequest(id) });
+}
+export function useConflictMatches(id: string, enabled: boolean) {
+  const { orgId, can } = useFirm();
+  return useQuery({ queryKey: keys.matches(orgId, id), queryFn: () => createClientsIntakeApi(orgId).listConflictMatches(id), enabled: enabled && can('intake.conflict_check') });
+}
+export function useMatters() {
+  const { orgId, can } = useFirm();
+  return useQuery({ queryKey: keys.matters(orgId), queryFn: () => listMatters(orgId), enabled: can('matter.view') });
+}
+export function useMatter(id: string) {
+  const { orgId } = useFirm();
+  return useQuery({ queryKey: keys.matter(orgId, id), queryFn: () => getMatter(orgId, id) });
+}
+export function useMembers() {
+  const { orgId, can } = useFirm();
+  return useQuery({ queryKey: keys.members(orgId), queryFn: () => listMembers(orgId), enabled: can('invitation.manage') });
+}
+export function useInvitations() {
+  const { orgId, can } = useFirm();
+  return useQuery({ queryKey: keys.invitations(orgId), queryFn: () => listInvitations(orgId), enabled: can('invitation.manage') });
+}
