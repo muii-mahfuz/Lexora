@@ -5,7 +5,7 @@ import type { RequestContextResolver, RequestAuthContext } from '../access/reque
 import { isUuid } from '../common/uuid';
 import { AuthContextService } from './auth-context.service';
 import { SessionService } from './session.service';
-import { hasTrustedOrigin, readSessionCookie, type HeaderRequest } from './browser-security';
+import { BACKGROUND_HEADER, hasTrustedOrigin, readSessionCookie, type HeaderRequest } from './browser-security';
 
 @Injectable()
 export class AuthRequestContextResolver implements RequestContextResolver {
@@ -26,7 +26,9 @@ export class AuthRequestContextResolver implements RequestContextResolver {
       });
     }
     const sessionId = readSessionCookie(req);
-    const identityId = await this.sessions.authenticate(sessionId);
+    // A caller can only shorten its own session with this header.
+    const active = !(method === 'GET' && req.headers?.[BACKGROUND_HEADER] === '1');
+    const identityId = await this.sessions.authenticate(sessionId, { active });
     // A malformed firm ID cannot name a firm this person belongs to, so it is denied as 403.
     const actor = identityId && isUuid(organizationId)
       ? await this.contexts.getActor(identityId, organizationId)
