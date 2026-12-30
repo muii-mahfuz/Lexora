@@ -34,7 +34,7 @@ export function createTasksApi(orgId: string, matterId: string) {
     list: () => requestJson<Task[]>(base),
     create: (input: TaskInput & { checklist: string[] }) => send('POST', base, input),
     update: (taskId: string, input: TaskInput) => send('PATCH', at(taskId), input),
-    setStatus: (taskId: string, status: TaskStatus) => send('POST', at(taskId, '/status'), { status }),
+    setStatus: (taskId: string, status: TaskStatus, undo = false) => send('POST', at(taskId, '/status'), { status, undo }),
     addItem: (taskId: string, text: string) => send('POST', at(taskId, '/checklist'), { text }),
     tickItem: (taskId: string, itemId: string, done: boolean) => send('PATCH', at(taskId, `/checklist/${encodeURIComponent(itemId)}`), { done }),
   };

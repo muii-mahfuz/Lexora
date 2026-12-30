@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 
 import type { MatterRequestAccess } from '../access/access-guard';
 import { auditWork, holdOpenMatter } from '../access/matter-scope';
+import { hasDefaultPermission } from '../access/permissions';
 import { apiError } from '../common/api-error';
 import { personSelect, toPerson, type Person } from '../common/person';
 import { PrismaService } from '../common/prisma/prisma.service';
@@ -39,6 +40,18 @@ export interface DocumentView {
   versions: VersionView[];
 }
 
+/**
+ * The documents of this Matter that this person may open. A restricted one is for the Responsible Lawyer,
+ * Managing Partners and the people listed on it. Start every read and change of a document from here.
+ */
+function openDocuments({ actor, matter }: MatterRequestAccess): Prisma.DocumentWhereInput {
+  const all = matter.responsible || hasDefaultPermission(actor.role, 'matter.view_all');
+  return {
+    organizationId: actor.organizationId, matterId: matter.matterId, archivedAt: null,
+    ...(!all && { OR: [{ restricted: false }, { access: { some: { membershipId: actor.membershipId, removedAt: null } } }] }),
+  };
+}
+
 interface CheckedFile { fileKey: string; size: number; mime: string }
 
 function toView({ creator, versions, ...document }: Prisma.DocumentGetPayload<{ select: typeof documentSelect }>): DocumentView {
@@ -58,8 +71,8 @@ export class DocumentsService {
     private readonly storage: StorageService,
   ) {}
 
-  async list({ actor: { organizationId }, matter: { matterId } }: MatterRequestAccess): Promise<DocumentView[]> {
-    const rows = await this.prisma.document.findMany({ where: { organizationId, matterId, archivedAt: null }, select: documentSelect });
+  async list(access: MatterRequestAccess): Promise<DocumentView[]> {
+    const rows = await this.prisma.document.findMany({ where: openDocuments(access), select: documentSelect });
     const latest = (document: DocumentView) => document.versions[0]?.createdAt.getTime() ?? 0;
     return rows.map(toView).sort((a, b) => latest(b) - latest(a));
   }
@@ -144,7 +157,9 @@ export class DocumentsService {
         return this.read(tx, access, await save(tx, { fileKey, size, mime: mimeOf(kind) }));
       });
     } catch (error) {
-      await this.tidy(fileKey);
+      // The answer to a commit can be lost on its way back. Keep the file unless it is certain that nothing points at it.
+      const recorded = await this.prisma.documentVersion.count({ where: { fileKey } }).catch(() => 1);
+      if (recorded === 0) await this.tidy(fileKey);
       throw error;
     } finally {
       await this.tidy(uploaded);
@@ -165,10 +180,10 @@ export class DocumentsService {
     }
   }
 
-  private async requireDocument(tx: Prisma.TransactionClient, { actor: { organizationId }, matter: { matterId }, requestId }: MatterRequestAccess, documentId: string): Promise<string> {
-    const id = recordId(documentId, 'Document', requestId);
-    const found = await tx.document.findFirst({ where: { id, matterId, organizationId, archivedAt: null }, select: { id: true } });
-    return found ? found.id : missing('Document', requestId);
+  private async requireDocument(tx: Prisma.TransactionClient, access: MatterRequestAccess, documentId: string): Promise<string> {
+    const id = recordId(documentId, 'Document', access.requestId);
+    const found = await tx.document.findFirst({ where: { id, ...openDocuments(access) }, select: { id: true } });
+    return found ? found.id : missing('Document', access.requestId);
   }
 
   /** Two versions added at once wait for each other here, so each gets its own number. */

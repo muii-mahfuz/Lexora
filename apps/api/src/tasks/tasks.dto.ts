@@ -37,11 +37,15 @@ export function readTaskChange(body: unknown, requestId: string): TaskInput {
   return task;
 }
 
-export function readTaskStatus(body: unknown, requestId: string): TaskStatus {
+/** `undo` takes back a change made a moment ago, so a finished task keeps the time it was really finished. */
+export function readTaskStatus(body: unknown, requestId: string): { status: TaskStatus; undo: boolean } {
   const input = new Input(body);
-  const status = input.choice('status', TASK_STATUSES, 'Choose a status.');
+  const change = {
+    status: input.choice('status', TASK_STATUSES, 'Choose a status.'),
+    undo: input.raw('undo') === undefined ? false : input.flag('undo', 'Say whether this takes back a change.'),
+  };
   input.check(requestId);
-  return status;
+  return change;
 }
 
 export function readChecklistText(body: unknown, requestId: string): string {

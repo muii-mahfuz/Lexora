@@ -112,8 +112,8 @@ export function MatterCourtDates({ matterId }: { matterId: string }) {
       <EventPanel matterId={matterId} event={editing ? undefined : chosen} canWork={canWork} onClose={() => setParams({ date: null })} onEdit={() => setParams({ edit: '1' })} />
       {canWork && (
         <>
-          <EventForm key={editing ? chosen?.id : 'new-date'} matter={matter} cases={cases.data} event={editing ? chosen : undefined} open={params.get('new') === 'date' || (editing && Boolean(chosen))} onOpenChange={(open) => { if (!open) setParams({ new: null, edit: null }); }} />
-          <CaseForm key={chosenCase?.id ?? 'new-case'} matter={matter} courtCase={chosenCase} open={params.get('new') === 'case' || Boolean(chosenCase)} onOpenChange={(open) => { if (!open) setParams({ new: null, case: null }); }} />
+          <EventForm key={editing ? `date-${chosen?.id}` : 'new-date'} matter={matter} cases={cases.data} event={editing ? chosen : undefined} open={params.get('new') === 'date' || (editing && Boolean(chosen))} onOpenChange={(open) => { if (!open) setParams({ new: null, edit: null }); }} />
+          <CaseForm key={chosenCase ? `case-${chosenCase.id}` : 'new-case'} matter={matter} courtCase={chosenCase} open={params.get('new') === 'case' || Boolean(chosenCase)} onOpenChange={(open) => { if (!open) setParams({ new: null, case: null }); }} />
         </>
       )}
     </div>

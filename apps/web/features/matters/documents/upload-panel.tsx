@@ -1,7 +1,7 @@
 'use client';
 
 import { CircleAlert, CircleCheck, FileUp, RefreshCw, X } from 'lucide-react';
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import { Button } from '../../../components/ui/button';
 import { Panel } from '../../../components/ui/overlay';
@@ -61,6 +61,9 @@ export function UploadPanel({ matter, document, open, onOpenChange }: { matter: 
   const [over, setOver] = useState(false);
   const stop = useRef<AbortController | null>(null);
   const lastId = useRef(0);
+  const shown = useRef(true);
+  useEffect(() => { shown.current = true; return () => { shown.current = false; }; }, []);
+  const checking = items.some((item) => item.state === 'checking');
   const waiting = items.filter((item) => item.state === 'ready' || item.state === 'failed');
 
   function add(files: FileList | null) {
@@ -102,6 +105,8 @@ export function UploadPanel({ matter, document, open, onOpenChange }: { matter: 
         sent += 1;
       } catch (error) {
         if (control.signal.aborted) break;
+        // Leaving the page does not stop an upload, so a failure is told wherever the person is now.
+        if (!shown.current) notify.failed(error, `${file.name} was not uploaded`);
         change({ state: 'failed', error: error instanceof Error ? error.message : 'The upload failed. Try again.' });
       }
     }
@@ -124,7 +129,7 @@ export function UploadPanel({ matter, document, open, onOpenChange }: { matter: 
   const action = document ? 'Add version' : waiting.length > 1 ? `Upload ${waiting.length} files` : 'Upload';
   return (
     <Panel open={open} onOpenChange={(next) => { if (!next && !busy) close(); }} title={document ? 'Add a new version' : 'Upload documents'} description={document ? document.name : `${matter.number}, ${matter.title}`}
-      footer={<><Button variant="ghost" onClick={close}>{busy ? 'Stop' : items.some((item) => item.state === 'done') ? 'Close' : 'Cancel'}</Button><Button type="submit" form="upload-form" loading={busy}>{action}</Button></>}>
+      footer={<>{/* A file being checked is about to be saved, so it is too late to stop. */}<Button variant="ghost" disabled={checking} onClick={close}>{busy ? 'Stop' : items.some((item) => item.state === 'done') ? 'Close' : 'Cancel'}</Button><Button type="submit" form="upload-form" loading={busy}>{action}</Button></>}>
       <form id="upload-form" onSubmit={submit} noValidate className="grid gap-5">
         <div>
           <label

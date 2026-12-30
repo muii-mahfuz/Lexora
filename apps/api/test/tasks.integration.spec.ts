@@ -59,6 +59,12 @@ describeWithDatabase('Tasks on a Matter', () => {
       .toMatchObject({ title: 'File the rejoinder', dueOn: '2027-02-01', priority: 'urgent', assignee: { name: 'Lina Lead' } });
     expect((await tasks.setStatus(world.orgId, world.matterId, id, { status: 'done' }, req)).completedAt).toBeInstanceOf(Date);
     expect(await tasks.setStatus(world.orgId, world.matterId, id, { status: 'todo' }, req)).toMatchObject({ status: 'todo', completedAt: null });
+    const at = new Date('2026-12-01T05:00:00Z');
+    await world.prisma.task.update({ where: { id }, data: { status: 'done', completedAt: at } });
+    await tasks.setStatus(world.orgId, world.matterId, id, { status: 'todo' }, req);
+    expect((await tasks.setStatus(world.orgId, world.matterId, id, { status: 'done', undo: true }, req)).completedAt).toEqual(at);
+    await tasks.setStatus(world.orgId, world.matterId, id, { status: 'todo' }, req);
+    expect((await tasks.setStatus(world.orgId, world.matterId, id, { status: 'done' }, req)).completedAt).not.toEqual(at);
     await expect(tasks.setStatus(world.orgId, world.matterId, id, { status: 'open' }, req)).rejects.toMatchObject({ status: 400 });
   });
 
