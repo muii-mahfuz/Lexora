@@ -3,6 +3,7 @@ import { ClientsIntakeService } from '../src/clients-intake/clients-intake.servi
 import { PrismaService } from '../src/common/prisma/prisma.service';
 import { MattersService } from '../src/matters/matters.service';
 import { loadDemoData } from '../scripts/demo-data';
+import { loadDemoWork } from '../scripts/demo-work';
 
 const dbUrl = process.env.TEST_DATABASE_URL;
 const describeWithDb = dbUrl ? describe : describe.skip;
@@ -40,6 +41,44 @@ describeWithDb('Demo data', () => {
         expect(row.responsibleLawyer).toMatchObject({ role: 'lawyer', state: 'active' });
         expect(row.members.some((member) => member.membershipId === row.responsibleLawyerId)).toBe(true);
       }
+      throw undo;
+    }, { timeout: 60_000 })).rejects.toBe(undo);
+  }, 70_000);
+
+  it('fills the Matters with work that follows the app’s rules, also when the Matters were already there', async () => {
+    const undo = new Error('undo');
+    await expect(prisma.$transaction(async (tx) => {
+      await loadDemoData(tx, 'hash');
+      let files = 0;
+      const store = () => Promise.resolve(`test/${process.pid}/${++files}`);
+      if (!(await loadDemoWork(tx, store)).loaded) throw undo; // This database already has it.
+      expect((await loadDemoWork(tx, store)).loaded).toBe(false);
+
+      const now = Date.now();
+      const matters = await tx.matter.findMany({
+        where: { organizationId: { in: [FIRM_A, FIRM_B] } },
+        include: { members: true, tasks: true, cases: true, documents: { include: { versions: true } }, comments: true, events: { include: { responsible: true } } },
+      });
+      for (const matter of matters) {
+        const team = new Set(matter.members.map((member) => member.membershipId));
+        const dated = [...matter.tasks, ...matter.cases, ...matter.events, ...matter.documents, ...matter.comments];
+        for (const row of dated) {
+          expect(row.createdAt.getTime()).toBeGreaterThanOrEqual(matter.createdAt.getTime());
+          expect(row.createdAt.getTime()).toBeLessThanOrEqual(matter.closedAt?.getTime() ?? now);
+        }
+        for (const task of matter.tasks) expect(team.has(task.assigneeId)).toBe(true);
+        for (const event of matter.events) {
+          expect(event.responsible.length).toBeGreaterThan(0);
+          expect(event.responsible.every((row) => team.has(row.membershipId))).toBe(true);
+          expect([5, 6]).not.toContain(new Date(event.startsAt.getTime() + 6 * 60 * 60 * 1000).getUTCDay());
+          if (event.status === 'completed' || event.status === 'missed') expect(event.startsAt.getTime()).toBeLessThan(now);
+        }
+        for (const document of matter.documents) expect(document.versions.length).toBeGreaterThan(0);
+      }
+      const all = (pick: (matter: typeof matters[number]) => unknown[]) => matters.flatMap(pick).length;
+      expect(all((matter) => matter.tasks)).toBeGreaterThan(10);
+      expect(all((matter) => matter.documents)).toBeGreaterThan(5);
+      expect(all((matter) => matter.comments)).toBeGreaterThan(5);
       throw undo;
     }, { timeout: 60_000 })).rejects.toBe(undo);
   }, 70_000);

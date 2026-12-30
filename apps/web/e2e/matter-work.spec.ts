@@ -52,7 +52,7 @@ test('a lawyer adds a task, ticks its steps, finishes it and takes that back', a
   await panel.getByRole('button', { name: 'Edit task' }).click();
   await page.getByRole('dialog').getByLabel('Due on').fill('2027-01-14');
   await page.getByRole('dialog').getByRole('button', { name: 'Save task' }).click();
-  await expect(panel.getByText('14 Jan 2027').first()).toBeVisible();
+  await expect(panel.getByText('14 Jan 2027', { exact: false }).first()).toBeVisible();
   await panel.getByRole('button', { name: 'Close' }).click();
 
   await row.getByRole('checkbox', { name: `Done: ${title}` }).click();
@@ -171,6 +171,25 @@ test('a note keeps its text on another tab, and a note on a task shows in both p
   await tabs.getByRole('link', { name: 'Notes' }).click();
   await page.getByRole('link', { name: task }).click();
   await expect(page.getByRole('dialog').getByRole('heading', { name: task })).toBeVisible();
+});
+
+test('a lawyer who is not on the Matter is kept out of every part of it', async ({ browser }) => {
+  const sadia = await (await browser.newContext()).newPage();
+  await signIn(sadia, 'sadia.rahman@lexora.test', SEED);
+  const url = await openMatter(sadia, 'Demurrage claim against Karnaphuli Traders', 'documents');
+  await expect(sadia.getByRole('row').filter({ hasText: 'Statement of claim' })).toBeVisible();
+
+  const imtiaz = await (await browser.newContext()).newPage();
+  await signIn(imtiaz, 'imtiaz.khan@lexora.test', SEED);
+  await imtiaz.goto(`${firm}/matters`);
+  await expect(imtiaz.getByRole('heading', { level: 1 })).toHaveText('Matters');
+  await expect(imtiaz.getByText('Demurrage claim', { exact: false })).toHaveCount(0);
+  const matter = url.replace(/\/documents$/u, '');
+  for (const tab of ['', '/tasks', '/court-dates', '/documents', '/notes']) {
+    await imtiaz.goto(matter + tab);
+    await expect(imtiaz.getByText('You do not have access')).toBeVisible();
+    await expect(imtiaz.getByText('Karnaphuli', { exact: false })).toHaveCount(0);
+  }
 });
 
 test('a Closed Matter can be read but not changed', async ({ page }) => {
