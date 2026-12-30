@@ -88,6 +88,12 @@ The header stays sticky and compacts to reference, title and state on scroll. Ea
 
 ## 5. Documents (M)
 
+**Built:** the Documents tab of a Matter, with upload, versions, history, download and editing the name, category and tags. Folders, preview, access, sharing and archive are planned.
+
+- **List:** a table on wide screens and a list on phones, newest change first. The name opens the panel; the last button downloads the newest version.
+- **Upload:** the allowed types and the 25 MB limit come before the button. Each file has its own progress, error and Retry. An error stays until the file is removed or sent again.
+- **Versions:** one panel shows every version with who, when, type and size. A version never changes and has no delete.
+
 - **Browser:** folder tree (240 px) and table: name, category, tags, version, updated, size, access, "Shared with client".
 - **Preview:** large panel or page with the details beside it. PDF and images preview; DOCX, XLSX, PPTX and TXT offer download unless a safe preview is added later.
 - **Upload:** states allowed types and 25 MB; choose folder, category, tags; per-file progress and retry.

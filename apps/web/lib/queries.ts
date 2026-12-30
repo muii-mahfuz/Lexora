@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createClientsIntakeApi } from './api/intake-api';
 import { getMatter, listMatters } from './api/matters-api';
 import { createCourtDatesApi } from './api/court-dates-api';
+import { createDocumentsApi } from './api/documents-api';
 import { createTasksApi } from './api/tasks-api';
 import { listInvitations, listMembers } from './api/people-api';
 import { useFirm } from './firm-context';
@@ -20,6 +21,7 @@ export const keys = {
   tasks: (orgId: string, matterId: string) => [orgId, 'matters', matterId, 'tasks'] as const,
   cases: (orgId: string, matterId: string) => [orgId, 'matters', matterId, 'cases'] as const,
   events: (orgId: string, matterId: string) => [orgId, 'matters', matterId, 'events'] as const,
+  documents: (orgId: string, matterId: string) => [orgId, 'matters', matterId, 'documents'] as const,
   members: (orgId: string) => [orgId, 'members'] as const,
   invitations: (orgId: string) => [orgId, 'invitations'] as const,
 };
@@ -65,6 +67,10 @@ export function useCases(matterId: string) {
 export function useEvents(matterId: string) {
   const { orgId } = useFirm();
   return useQuery({ queryKey: keys.events(orgId, matterId), queryFn: () => createCourtDatesApi(orgId, matterId).listEvents() });
+}
+export function useDocuments(matterId: string) {
+  const { orgId } = useFirm();
+  return useQuery({ queryKey: keys.documents(orgId, matterId), queryFn: () => createDocumentsApi(orgId, matterId).list() });
 }
 /** Puts the record the server returned in place of the old one, so every view of the list agrees at once. */
 export function useSaveInList<T extends { id: string }>(key: readonly string[], order: (a: T, b: T) => number) {

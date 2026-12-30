@@ -30,6 +30,7 @@
 | `LoadError` | A failed load | Different text for no access, not found, offline and server failure |
 | `LoadingRows`, `Skeleton` | First load | Same shape as what arrives |
 | `AuthFrame` | Sign-in, joining and firm choice | Give it `firm` when the person knows the firm and not Lexora |
+| `saveFile`, `putFile` | Downloads and uploads, in `lib/files.ts` | A download must not leave the page. An upload must show its progress |
 | `CheckGroup` | One or more people from a short list | Real checkboxes, one per row |
 | `Due` | A day something is due | Icon and words: "Overdue 2 days", "Due today". |
 | `notify` | Result of an action | Success leaves by itself. Errors stay until closed. `undoable` adds Undo to a routine change instead of asking first |

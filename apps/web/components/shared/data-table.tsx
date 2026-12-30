@@ -23,7 +23,7 @@ export interface Column<T> {
  * A table on wide screens, a list of records on phones. The first column is the
  * record itself and opens it; `actions` holds a menu for everything else.
  */
-export function DataTable<T extends { id: string }>({ caption, columns, rows, href, onOpen, openLabel, actions, initialSort }: {
+export function DataTable<T extends { id: string }>({ caption, columns, rows, href, onOpen, openLabel, actions, initialSort, pinHeader = true }: {
   caption: string;
   columns: Column<T>[];
   rows: T[];
@@ -32,6 +32,8 @@ export function DataTable<T extends { id: string }>({ caption, columns, rows, hr
   openLabel?: (row: T) => string;
   actions?: (row: T) => ReactNode;
   initialSort?: { key: string; descending: boolean };
+  /** Off inside a Matter, where its own bar already stays at the top. */
+  pinHeader?: boolean;
 }) {
   const [sort, setSort] = useState(initialSort ?? null);
   const sorted = useMemo(() => {
@@ -64,7 +66,7 @@ export function DataTable<T extends { id: string }>({ caption, columns, rows, hr
               const active = sort?.key === column.key;
               const Arrow = sort?.descending ? ArrowDown : ArrowUp;
               return (
-                <th key={column.key} scope="col" aria-sort={active ? (sort.descending ? 'descending' : 'ascending') : undefined} className="sticky top-0 z-20 h-10 border-y bg-sheet px-3 text-sm font-[540] text-muted first:pl-5 last:pr-5">
+                <th key={column.key} scope="col" aria-sort={active ? (sort.descending ? 'descending' : 'ascending') : undefined} className={cn('h-10 border-y bg-sheet px-3 text-sm font-[540] text-muted first:pl-5 last:pr-5', pinHeader && 'sticky top-0 z-20')}>
                   {column.sort ? (
                     <button type="button" className="group -mx-1.5 inline-flex h-8 items-center gap-1 rounded-sm px-1.5 transition-colors duration-120 hover:text-ink"
                       onClick={() => setSort({ key: column.key, descending: active ? !sort.descending : false })}>
@@ -75,7 +77,7 @@ export function DataTable<T extends { id: string }>({ caption, columns, rows, hr
                 </th>
               );
             })}
-            {actions && <th scope="col" className="sticky top-0 z-20 w-16 border-y bg-sheet"><span className="sr-only">Actions</span></th>}
+            {actions && <th scope="col" className={cn('w-16 border-y bg-sheet', pinHeader && 'sticky top-0 z-20')}><span className="sr-only">Actions</span></th>}
           </tr>
         </thead>
         <tbody>

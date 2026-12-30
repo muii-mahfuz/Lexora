@@ -27,6 +27,14 @@ export function sentence(value: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
+/** "820 KB", "2.4 MB" */
+export function formatSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} bytes`;
+  const mb = bytes / 1024 / 1024;
+  if (mb < 1) return `${Math.round(bytes / 1024)} KB`;
+  return `${mb >= 10 ? Math.round(mb) : Math.round(mb * 10) / 10} MB`;
+}
+
 export function initials(name: string): string {
   const words = name.trim().split(/\s+/u).filter(Boolean);
   // Bangla letters carry marks, so take whole characters instead of code units.

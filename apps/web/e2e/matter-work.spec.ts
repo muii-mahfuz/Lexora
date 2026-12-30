@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 
 import { expectAccessible, signIn } from './helpers';
 
@@ -98,6 +99,45 @@ test('a lawyer adds a case together with its first hearing, then records how it 
   await expect(row).toContainText('Completed');
 });
 
+test('a lawyer uploads documents, adds a new version and downloads both', async ({ page }) => {
+  const name = unique('Sale deed');
+  const pdf = (text: string) => ({ name: `${name}.pdf`, mimeType: 'application/pdf', buffer: Buffer.from(`%PDF-1.7 ${text}`) });
+  await signIn(page, 'lawyer.shared@lexora.test', SEED);
+  await page.goto('/firms');
+  await openMatter(page, 'Savar land partition', 'documents');
+  await page.getByRole('button', { name: 'Upload' }).click();
+  const panel = page.getByRole('dialog');
+  await expect(panel.getByText('Up to 25 MB each.', { exact: false })).toBeVisible();
+  await panel.getByLabel('Choose files').setInputFiles([pdf('first'), { name: 'run.exe', mimeType: 'application/octet-stream', buffer: Buffer.from('MZ') }]);
+  const files = panel.getByRole('list', { name: 'Chosen files' });
+  await expect(files.getByText('This type cannot be uploaded.', { exact: false })).toBeVisible();
+  await expectAccessible(page);
+  await panel.getByRole('button', { name: 'Remove run.exe' }).click();
+  await panel.getByLabel('Category').selectOption('evidence');
+  await panel.getByLabel('Tags').fill('land, 2019');
+
+  // The connection to storage fails once.
+  await page.route('**/uploads/**', (route) => route.request().method() === 'PUT' ? route.abort() : route.fallback(), { times: 1 });
+  await panel.getByRole('button', { name: 'Upload' }).click();
+  await expect(files.getByText('The file did not reach storage.', { exact: false })).toBeVisible();
+  await files.getByRole('button', { name: 'Retry' }).click();
+  await expect(panel).toHaveCount(0);
+
+  const row = page.getByRole('row').filter({ hasText: name });
+  await expect(row).toContainText('land, 2019');
+  await row.getByRole('button', { name, exact: false }).first().click();
+  await panel.getByRole('button', { name: 'Add new version' }).click();
+  await page.getByLabel('Choose a file').setInputFiles(pdf('second'));
+  await page.getByRole('dialog').getByRole('button', { name: 'Add version' }).click();
+  await expect(panel.getByText('Version 2, the newest')).toBeVisible();
+  await expectAccessible(page);
+  for (const [version, text] of [[2, 'second'], [1, 'first']] as const) {
+    const [download] = await Promise.all([page.waitForEvent('download'), panel.getByRole('button', { name: `Download version ${version}` }).click()]);
+    expect(download.suggestedFilename()).toBe(`${name} (version ${version}).pdf`);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(`%PDF-1.7 ${text}`);
+  }
+});
+
 test('a Closed Matter can be read but not changed', async ({ page }) => {
   await signIn(page, 'partner.a@lexora.test', SEED);
   await openMatter(page, CLOSED, 'tasks');
@@ -110,7 +150,7 @@ for (const theme of ['light', 'dark'] as const) {
     const page = await (await browser.newContext({ colorScheme: theme, viewport: { width: 320, height: 640 } })).newPage();
     await signIn(page, 'partner.a@lexora.test', SEED);
     const url = await openMatter(page, 'Savar land partition');
-    for (const tab of ['tasks', 'tasks?new=1', 'court-dates', 'court-dates?new=case', 'court-dates?new=date']) {
+    for (const tab of ['tasks', 'tasks?new=1', 'court-dates', 'court-dates?new=case', 'court-dates?new=date', 'documents', 'documents?new=1']) {
       await page.goto(`${url}/${tab}`);
       await page.waitForLoadState('networkidle');
       await expectAccessible(page);
