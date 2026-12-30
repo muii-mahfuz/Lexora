@@ -142,13 +142,33 @@ test('a Matter keeps its number and title in view, and a Managing Partner can jo
   await signIn(page, 'partner.a@lexora.test', SEED);
   await page.goto(`${firm}/matters`);
   await page.getByRole('main').getByRole('list').getByRole('link').first().click();
-  const title = await page.getByRole('heading', { level: 1 }).innerText();
   const add = page.getByRole('button', { name: 'Add to team' });
   await add.scrollIntoViewIfNeeded();
+  const title = await page.getByRole('heading', { level: 1 }).innerText();
   await page.mouse.wheel(0, 2000);
   await expect(page.getByRole('heading', { level: 1 })).not.toBeInViewport();
   await expect(page.getByText(/^LEX-MAT-/u).first()).toBeInViewport();
   await expect(page.locator('[data-matter-bar]').getByText(title)).toBeInViewport();
   await add.click();
   await expect(page.getByRole('dialog').getByRole('option', { name: 'Tariq Partner (Managing Partner)' })).toBeAttached();
+});
+
+test('a Matter recovers after a failed refresh', async ({ page }) => {
+  await signIn(page, 'partner.a@lexora.test', SEED);
+  await page.goto(`${firm}/matters`);
+  await page.getByRole('row').getByRole('link').first().click();
+  await page.getByRole('button', { name: 'Add to team' }).click();
+  const bar = page.locator('[data-matter-bar]');
+  const title = await page.getByRole('heading', { level: 1, includeHidden: true }).innerText();
+  const detail = new RegExp(`/api/v1/.*/matters/[^/]+$`, 'u');
+  await page.route(detail, (route) => route.abort());
+  await page.route(/\/matters\/[^/]+\/members$/u, (route) => route.fulfill({ status: 201, json: {} }));
+  await page.getByRole('dialog').getByRole('combobox').selectOption({ index: 1 });
+  await page.getByRole('dialog').getByRole('button', { name: 'Add to team' }).click();
+  const retry = page.getByRole('button', { name: 'Try again' });
+  await expect(retry).toBeVisible({ timeout: 30_000 });
+  await page.unroute(detail);
+  await retry.click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+  await expect(bar.getByText(title)).toHaveCount(0);
 });
