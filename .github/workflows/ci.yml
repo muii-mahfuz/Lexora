@@ -2,21 +2,60 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, master]
 permissions:
   contents: read
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: lexora
+          POSTGRES_PASSWORD: lexora
+          POSTGRES_DB: lexora_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U lexora -d lexora_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://lexora:lexora@localhost:5432/lexora_test?schema=public
+      TEST_DATABASE_URL: postgresql://lexora:lexora@localhost:5432/lexora_test?schema=public
+      # Compose reads every setting, even though CI starts only the storage service from it.
+      POSTGRES_PASSWORD: lexora
+      S3_ENDPOINT: http://localhost:8333
+      S3_REGION: us-east-1
+      S3_BUCKET: lexora-documents
+      S3_ACCESS_KEY_ID: lexora-ci
+      S3_SECRET_ACCESS_KEY: lexora-ci-only
     steps:
       - uses: actions/checkout@v4
+      - name: Start file storage
+        run: docker compose up -d --wait storage
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Apply migrations
+        run: pnpm --filter @lexora/api exec prisma migrate deploy --schema=prisma/schema.prisma
+      - name: Seed integration data
+        run: pnpm --filter @lexora/api db:seed
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      - name: Load the full demo data for the browser tests
+        run: pnpm db:seed:demo
       - run: pnpm build
+      - run: pnpm --filter @lexora/web exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-test-results
+          path: apps/web/test-results

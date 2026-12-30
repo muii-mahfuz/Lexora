@@ -6,7 +6,15 @@
     "lint": "eslint .",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
-    "build": "pnpm -r build"
+    "test:e2e": "pnpm --filter @lexora/web test:e2e",
+    "build": "pnpm -r build",
+    "db:migrate": "pnpm --filter @lexora/api db:migrate",
+    "db:seed": "pnpm --filter @lexora/api db:seed",
+    "db:seed:demo": "pnpm --filter @lexora/api db:seed:demo",
+    "db:renormalize-names": "pnpm --filter @lexora/api db:renormalize-names",
+    "storage:check": "pnpm --filter @lexora/api storage:check",
+    "firm:create": "pnpm --filter @lexora/api firm:create",
+    "invitation:approve-operator": "pnpm --filter @lexora/api invitation:approve-operator"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

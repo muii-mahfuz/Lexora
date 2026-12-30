@@ -1,24 +1,22 @@
-# Team and AI rules
+# Project and AI rules
 
 Read `docs/` before writing code, including `docs/CODING-CONVENTIONS.md`. Decisions (`docs/adr`, `GRILL-ANSWERS.md`, `DATA-MODEL.md`) win over other documents.
-If something is missing or conflicts, ask the team and record the answer in `docs/`.
+If something is missing or conflicts, ask Md and record the answer in `docs/`.
 
-## Ownership
-1: login, sessions, firm setup, repo, CI. 2: invitations, roles, approvals, access guard.
-3: clients, intake, conflict check, database schema. 4: decisions, Matters, dashboard, shared UI, audit log.
-Ask the owner before changing their area. Announce API or table changes before merging.
+## Who does what
+Md runs the project, tries the app and merges. Claude builds, tests and opens pull requests. There is no team split; see ADR 0015.
 
 ## Code
 - Every protected endpoint uses the access guard; every firm query is limited to that firm.
 - Never hard-delete business records. Store times in UTC.
-- Audit logins, invitations, approvals, suspensions, conflict results, decisions and assignments.
+- Audit logins, invitations, approvals, suspensions, conflict results, decisions, assignments, document changes, and changes to cases and events.
 - Errors use `ApiError` from `packages/shared`.
-- Front end follows `docs/frontend/`.
-- Add no library without telling the team.
+- Front end follows `docs/frontend/`. Plan and review every screen change with the `ui-ux-pro-max` skill; where they differ, `docs/frontend/` wins.
+- Add no library without recording the choice in an ADR.
 
 ## Git
-No direct pushes to main. Branches like `m3/conflict-check`. Small pull requests.
-Review circle: 1→2→3→4→1. Merge only with passing CI and approval.
+No direct pushes to main. Branches like `feat/matter-tasks`. Small pull requests, one task each.
+Merge only with passing CI and a code review. The app must run after every merge.
 
 ## AI use
 One small task at a time. Read the code before committing. Never weaken a test to pass.

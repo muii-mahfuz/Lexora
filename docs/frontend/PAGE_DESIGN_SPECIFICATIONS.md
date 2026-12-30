@@ -1,10 +1,10 @@
 # Page design specifications
 
-Components are in `COMPONENT_GUIDELINES.md`. Every page has loading, empty, error, 401 and 403 states. "Release": M = MVP, AI and hardening phases are not designed here.
+Components are in `COMPONENT_GUIDELINES.md`. Every page has loading, empty, error, 401 and 403 states. Sections marked **Built** describe the app as it is; the rest is still a plan. "Release": M = MVP, AI and hardening phases are not designed here.
 
 ## 1. Authentication (M)
 
-Centered 400 px card on `bg`, wordmark and tagline above.
+**Built** except the email and password reset screens. One centred column on `side`, drawn as a folder with the logo on its tab and the tagline below. On an invitation the firm's name is on the tab instead, and Lexora signs small at the bottom. `/` goes to the workspace or to sign in.
 
 | Screen | Content and behaviour |
 |---|---|
@@ -24,7 +24,11 @@ No registration page and no MFA screen.
 
 Firm name at top. Name, email, phone (optional), summary, other parties. Then "Check your email to confirm". No account, no status page. Rate-limit message is plain and says when to retry.
 
-## 2. Overview dashboard (M)
+## 2. Overview (M)
+
+**Built** for what exists today. The title says how many things need this person. "Waiting for you" lists them, longest waiting first, each with its next action. Beside it are the counts from request to Matter and, for Managing Partners, open Matters by lawyer. The Admin gets people counts. The latest Matters follow. Lawyers see their own Matters. Finance Officers get a plain note until finance exists.
+
+The table is the plan for later phases.
 
 12-column grid; every figure links to its filtered list. Shows only what the role may open.
 
@@ -38,19 +42,25 @@ Firm name at top. Name, email, phone (optional), summary, other parties. Then "C
 
 ## 3. Intake (M)
 
-- **List:** applicant, source, state, conflict result, age. Tabs by state.
-- **New request:** applicant or existing Client, summary, parties with kind (client, opposing, related).
-- **Detail:** left, request and parties; right, a step indicator: Submitted, Conflict check, Awaiting approval, Decision.
-- **Conflict check:** matches table with name and reference only, then Clear or Potential conflict with notes. No preselected result.
-- **Decision (Managing Partner):** Accept dialog takes Matter title, Responsible Lawyer and billing model (proposed). A potential conflict shows a warning banner and requires a reason. Reject requires a reason. Withdraw is available before decision.
+**Built**, except withdrawing a request.
+
+- **Queue:** one sheet with tabs by stage and search on top, then applicant, client, conflict result, received and `Stage`.
+- **New request:** a panel in three steps: client (existing or new), what they need, parties. The client is filled in as the first party. It can start from a client's own record, with that client chosen.
+- **Request page:** the route line on top. On the left, what is known: the request, parties, matches and history. On the right, the one current step. Finished steps are not repeated as forms. A pager moves through the requests waiting for this person, and a finished step offers the next one. What someone has typed survives a look at another record.
+- **Search for conflicts:** lists the names that will be searched.
+- **Record the result:** matches with name and reference only, then Clear or Potential conflict with notes. Nothing is preselected. The request's own client record is not listed as a match.
+- **Decide (Managing Partner):** the recorded result, notes and current matches, then Accept or Reject. Accept takes title, lawyer and billing, plus a reason for a potential conflict. Reject needs a reason.
+- **Opened:** the Matter number is stamped, with a link to the Matter.
 
 ## 4. Matters (M)
 
 ### List
 
-Columns: reference tab, title, Client, Responsible Lawyer, state, updated. Search, filters (state, lawyer, client), saved views (per browser, proposed). No Kanban. No create button: a Matter is created by accepting intake. Finance Officer sees reference, title and Client only, with no link into content.
+**Built.** Title, number tab, Client, Responsible Lawyer, opened, state. Search and tabs by state. No Kanban. No create button: a Matter is created by accepting intake. Finance Officer sees reference, title and Client only, with no link into content.
 
 ### Workspace
+
+**Built so far:** a page per Matter drawn as an open folder, with team, parties, client, billing and the original request. Managing Partners add lawyers and other Managing Partners to the team. The number, title and state stay in view while the page scrolls.
 
 ```text
 [LEX-MAT-2026-001]  Lease dispute            Open
@@ -60,7 +70,7 @@ Overview Cases Tasks Events Documents Notes Updates Team Finance Timeline
 Tab content                                  | Next dates
 ```
 
-The header stays sticky and compacts to reference, title and state on scroll. Creation dialogs opened here show the reference in their title.
+The header stays sticky and compacts to reference, title and state on scroll. Each tab has its own address under the Matter. A tab appears when its feature is built, and the row of tabs appears with the second tab. On phones the tabs are one drop-down. The first set is Overview, Tasks, Court dates (Cases and Events together), Documents, Notes and Timeline; the team stays on Overview. Creation dialogs opened here show the reference in their title.
 
 | Tab | Content |
 |---|---|
@@ -75,12 +85,12 @@ The header stays sticky and compacts to reference, title and state on scroll. Cr
 | Finance | Time, expenses, invoices, retainer, billing model, by permission |
 | Timeline | Events, tasks, document versions, updates, notes |
 
-**Edit:** title and billing fields in a drawer. State changes are named actions. **Closure:** Responsible Lawyer requests with a reason; open tasks show a warning; Managing Partner approves. Closed Matters show a "Closed, read only" banner and hide edit actions; archive is offered.
+**Edit:** title and billing fields in a panel. State changes are named actions. **Closure:** Responsible Lawyer requests with a reason; open tasks show a warning; Managing Partner approves. Closed Matters show a "Closed, read only" banner and hide edit actions; archive is offered.
 
 ## 5. Documents (M)
 
 - **Browser:** folder tree (240 px) and table: name, category, tags, version, updated, size, access, "Shared with client".
-- **Preview:** large drawer or page with metadata panel. PDF and images preview; DOCX, XLSX, PPTX and TXT offer download unless a safe preview is added later.
+- **Preview:** large panel or page with the details beside it. PDF and images preview; DOCX, XLSX, PPTX and TXT offer download unless a safe preview is added later.
 - **Upload:** states allowed types and 25 MB; choose folder, category, tags; per-file progress and retry.
 - **New version:** from the document; the earlier version stays. Banner: "This version is not shared with the client".
 - **History:** number, uploader, time, size, shared state, download.
@@ -92,11 +102,13 @@ The header stays sticky and compacts to reference, title and state on scroll. Cr
 
 - **Task list:** title, Matter tab, assignee, due, priority, status. Views: mine, all permitted, overdue.
 - **Board:** columns To Do, In Progress, Done, Cancelled (collapsed). Drag has a "Move to" menu alternative. Order by due date, no manual ranking.
-- **Task form:** drawer: title, Matter, assignee from the Matter team, due date, priority, checklist.
+- **Task form:** panel: title, Matter, assignee from the Matter team, due date, priority, checklist.
 - **Deadlines:** "Overdue 2 days", "Due today", with icon and text.
 - **Calendar:** FullCalendar month, week, agenda; agenda is the mobile default. Kind shown by icon and label. A hearing requires a Case; offer to add one if none. Status: scheduled, completed, missed, cancelled. Reminders go 7 days and 1 day before; show them as information.
 
 ## 7. Clients (M)
+
+**Built:** searchable list, details in a panel with that client's Matters and requests, and a panel to add a client. The rest is planned.
 
 - **Directory:** name, type (person or company), status (prospective, active), open Matters.
 - **Profile:** tabs Details, Contacts, Matters, Requests, Updates sent.
@@ -123,6 +135,8 @@ No inbox and no chat. A "Mentions and updates" view lists, for permitted Matters
 Outstanding = total − approved credit notes − net payments. Use the server's figures; never total money in floating point in the browser.
 
 ## 10. Administration (M)
+
+**Built** as People: Members, Invitations and Approvals tabs, one menu per row, confirmation before suspending or cancelling. People never see Approve on their own request. Offboarding, permissions, settings and the audit log are planned.
 
 | Screen | Specification |
 |---|---|
