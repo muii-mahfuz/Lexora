@@ -8,6 +8,8 @@ Logical model for release 1. AI-phase tables are left for Phase 6.
 - UUID keys, `created_at`, `updated_at`. Money is `decimal(14,2)` in the Organization currency. Times are UTC.
 - Business records are never hard-deleted.
 - `?` marks a nullable column.
+- The database itself refuses changes to rows marked immutable, and links between records of different Matters or firms.
+- `folder`, `client_update`, `document_share`, `reminder_sent` and the Finance tables are planned, not built.
 
 ## Identity and access
 
@@ -40,19 +42,20 @@ Logical model for release 1. AI-phase tables are left for Phase 6.
 |---|---|---|
 | matter | number, title, client_id, intake_request_id, responsible_lawyer_id, state, billing_model, hourly_rate?, fixed_fee?, closure_requested_by?, closure_requested_at?, closure_reason?, closure_approved_by?, closed_at?, archived_at? | number unique per organization |
 | matter_member | matter_id, membership_id, removed_at? | |
-| case | matter_id, title, court, case_number, status | |
-| event | matter_id, case_id?, kind (hearing, meeting, deadline), title, starts_at, status | hearing requires case_id |
-| event_responsible | event_id, membership_id | one or more per event |
-| task | matter_id, title, assignee_id, creator_id, due_at, status, priority | |
-| checklist_item | matter_id, task_id?, text, done | |
-| comment | matter_id, task_id?, author_id, body | Internal note; never client-visible |
+| case | matter_id, creator_id, title, court, case_number, status | |
+| event | matter_id, case_id?, creator_id, kind (hearing, meeting, deadline), title, starts_at, status | hearing requires case_id; the case is in the same Matter |
+| event_responsible | event_id, membership_id, removed_at? | one or more per event |
+| task | matter_id, title, assignee_id, creator_id, due_at, status, priority, completed_at? | |
+| checklist_item | matter_id, task_id?, position, text, done | the task is in the same Matter |
+| comment | matter_id, task_id?, author_id, body | Internal note; never client-visible; immutable; the task is in the same Matter |
+| comment_mention | comment_id, membership_id | who a note mentions; immutable |
 | client_update | matter_id, author_id, body, state, published_by?, published_at? | |
 | folder | matter_id, parent_id?, name | |
-| document | matter_id, folder_id?, name, category, tags, restricted, archived_at? | |
-| document_access | document_id, membership_id | who may open a restricted document |
-| document_version | document_id, number, file_key, size, mime, uploaded_by | immutable |
+| document | matter_id, creator_id, folder_id?, name, category, tags, restricted, archived_at? | folder_id is not in the database yet |
+| document_access | document_id, membership_id, removed_at? | who may open a restricted document |
+| document_version | document_id, number, file_key, size, mime, uploaded_by | immutable; 1 byte to 25 MB |
 | document_share | version_id, approved_by, shared_at, withdrawn_at? | approver is the Responsible Lawyer |
-| notification | membership_id, type, target, read_at?, emailed_at? | |
+| notification | membership_id, matter_id, type, target_type, target_id, read_at?, emailed_at? | IDs only; emailed_at is not in the database yet |
 | reminder_sent | target_type, target_id, offset_days, membership_id, sent_at | unique on all but sent_at |
 
 A Matter timeline is built from its events, Tasks, document versions, Client Updates and notes, for people with Matter access. It is not read from the Audit log.
@@ -91,6 +94,9 @@ Worked example for tests: line 3 × 33.35 = 100.05; tax 7.5% = 7.50375 → 7.50;
 | case.status | active, closed |
 | event.status | scheduled, completed, missed, cancelled |
 | task.status / priority | todo, in_progress, done, cancelled / low, medium, high, urgent |
+| document.category | pleading, evidence, agreement, correspondence, court_order, other |
+| notification.type | matter_assigned, task_assigned, event_assigned, event_changed, mentioned |
+| notification.target_type | matter, task, event, comment |
 | client_update.state | draft, published |
 | time_entry, expense, credit_note status | draft, submitted, approved, rejected |
 | invoice.state | draft, submitted, approved, cancelled (rejection returns to draft) |

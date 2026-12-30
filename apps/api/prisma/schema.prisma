@@ -102,6 +102,62 @@ enum BillingModel {
   expense_based
 }
 
+enum CaseStatus {
+  active
+  closed
+}
+
+enum EventKind {
+  hearing
+  meeting
+  deadline
+}
+
+enum EventStatus {
+  scheduled
+  completed
+  missed
+  cancelled
+}
+
+enum TaskStatus {
+  todo
+  in_progress
+  done
+  cancelled
+}
+
+enum TaskPriority {
+  low
+  medium
+  high
+  urgent
+}
+
+enum DocumentCategory {
+  pleading
+  evidence
+  agreement
+  correspondence
+  court_order
+  other
+}
+
+enum NotificationType {
+  matter_assigned
+  task_assigned
+  event_assigned
+  event_changed
+  mentioned
+}
+
+enum NotificationTarget {
+  matter
+  task
+  event
+  comment
+}
+
 // =============================================================================
 // Global Tables (no organization_id)
 // =============================================================================
@@ -172,17 +228,28 @@ model Organization {
   createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt            DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  memberships     Membership[]
-  invitations     Invitation[]
-  roleApprovals   RoleApproval[]
-  clients         Client[]
-  clientContacts  ClientContact[]
-  intakeRequests  IntakeRequest[]
-  parties         Party[]
-  matters         Matter[]
-  matterMembers   MatterMember[]
-  matterSequences MatterSequence[]
-  auditLogs       AuditLog[]
+  memberships      Membership[]
+  invitations      Invitation[]
+  roleApprovals    RoleApproval[]
+  clients          Client[]
+  clientContacts   ClientContact[]
+  intakeRequests   IntakeRequest[]
+  parties          Party[]
+  matters          Matter[]
+  matterMembers    MatterMember[]
+  matterSequences  MatterSequence[]
+  auditLogs        AuditLog[]
+  cases            Case[]
+  events           Event[]
+  eventResponsible EventResponsible[]
+  tasks            Task[]
+  checklistItems   ChecklistItem[]
+  comments         Comment[]
+  commentMentions  CommentMention[]
+  documents        Document[]
+  documentVersions DocumentVersion[]
+  documentAccess   DocumentAccess[]
+  notifications    Notification[]
 
   @@map("organization")
 }
@@ -205,18 +272,29 @@ model Membership {
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   identity     Identity?    @relation(fields: [identityId], references: [id], onDelete: Restrict)
 
-  invitationsForMembership Invitation[]    @relation("InvitationMembership")
-  invitationsSent          Invitation[]    @relation("InvitationInviter")
-  invitationsOwned         Invitation[]    @relation("InvitationOwner")
-  roleApprovalsTarget      RoleApproval[]  @relation("RoleApprovalMembership")
-  roleApprovalsRequested   RoleApproval[]  @relation("RoleApprovalRequester")
-  roleApprovalsApproved    RoleApproval[]  @relation("RoleApprovalApprover")
+  invitationsForMembership Invitation[]       @relation("InvitationMembership")
+  invitationsSent          Invitation[]       @relation("InvitationInviter")
+  invitationsOwned         Invitation[]       @relation("InvitationOwner")
+  roleApprovalsTarget      RoleApproval[]     @relation("RoleApprovalMembership")
+  roleApprovalsRequested   RoleApproval[]     @relation("RoleApprovalRequester")
+  roleApprovalsApproved    RoleApproval[]     @relation("RoleApprovalApprover")
   clientContacts           ClientContact[]
-  intakesSubmitted         IntakeRequest[] @relation("IntakeSubmittedBy")
-  intakesChecked           IntakeRequest[] @relation("IntakeCheckedBy")
-  intakesDecided           IntakeRequest[] @relation("IntakeDecidedBy")
-  mattersResponsible       Matter[]        @relation("MatterResponsibleLawyer")
+  intakesSubmitted         IntakeRequest[]    @relation("IntakeSubmittedBy")
+  intakesChecked           IntakeRequest[]    @relation("IntakeCheckedBy")
+  intakesDecided           IntakeRequest[]    @relation("IntakeDecidedBy")
+  mattersResponsible       Matter[]           @relation("MatterResponsibleLawyer")
   matterMemberships        MatterMember[]
+  casesCreated             Case[]             @relation("CaseCreator")
+  eventsCreated            Event[]            @relation("EventCreator")
+  eventsResponsible        EventResponsible[] @relation("EventResponsible")
+  tasksAssigned            Task[]             @relation("TaskAssignee")
+  tasksCreated             Task[]             @relation("TaskCreator")
+  commentsWritten          Comment[]          @relation("CommentAuthor")
+  mentions                 CommentMention[]   @relation("CommentMention")
+  documentsCreated         Document[]         @relation("DocumentCreator")
+  versionsUploaded         DocumentVersion[]  @relation("DocumentUploader")
+  documentAccess           DocumentAccess[]   @relation("DocumentAccess")
+  notifications            Notification[]     @relation("NotificationRecipient")
 
   @@unique([id, organizationId])
   @@unique([organizationId, emailNormalized])
@@ -421,9 +499,16 @@ model Matter {
   intakeRequest     IntakeRequest @relation(fields: [intakeRequestId, organizationId], references: [id, organizationId], onDelete: Restrict)
   responsibleLawyer Membership    @relation("MatterResponsibleLawyer", fields: [responsibleLawyerId, organizationId], references: [id, organizationId], onDelete: Restrict)
 
-  members     MatterMember[]
-  parties     Party[]
-  invitations Invitation[]
+  members        MatterMember[]
+  parties        Party[]
+  invitations    Invitation[]
+  cases          Case[]
+  events         Event[]
+  tasks          Task[]
+  checklistItems ChecklistItem[]
+  comments       Comment[]
+  documents      Document[]
+  notifications  Notification[]
 
   @@unique([id, organizationId])
   @@unique([intakeRequestId, organizationId])
@@ -462,6 +547,257 @@ model MatterSequence {
 
   @@id([organizationId, year])
   @@map("matter_sequence")
+}
+
+// =============================================================================
+// Work inside a Matter
+// =============================================================================
+
+model Case {
+  id             String     @id @default(uuid()) @db.Uuid
+  organizationId String     @map("organization_id") @db.Uuid
+  matterId       String     @map("matter_id") @db.Uuid
+  creatorId      String     @map("creator_id") @db.Uuid
+  title          String
+  court          String
+  caseNumber     String     @map("case_number")
+  status         CaseStatus @default(active)
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  matter       Matter       @relation(fields: [matterId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  creator      Membership   @relation("CaseCreator", fields: [creatorId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  events       Event[]
+
+  @@unique([id, organizationId])
+  // Lets an event point at a case of its own Matter only.
+  @@unique([id, matterId, organizationId])
+  @@index([organizationId, matterId])
+  @@map("case")
+}
+
+/// A hearing must have a case; the migration adds that check.
+model Event {
+  id             String      @id @default(uuid()) @db.Uuid
+  organizationId String      @map("organization_id") @db.Uuid
+  matterId       String      @map("matter_id") @db.Uuid
+  caseId         String?     @map("case_id") @db.Uuid
+  creatorId      String      @map("creator_id") @db.Uuid
+  kind           EventKind
+  title          String
+  startsAt       DateTime    @map("starts_at") @db.Timestamptz(3)
+  status         EventStatus @default(scheduled)
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  matter       Matter             @relation(fields: [matterId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  case         Case?              @relation(fields: [caseId, matterId, organizationId], references: [id, matterId, organizationId], onDelete: Restrict)
+  creator      Membership         @relation("EventCreator", fields: [creatorId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  responsible  EventResponsible[]
+
+  @@unique([id, organizationId])
+  @@index([organizationId, matterId, startsAt])
+  @@index([organizationId, startsAt])
+  @@map("event")
+}
+
+model EventResponsible {
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  eventId        String    @map("event_id") @db.Uuid
+  membershipId   String    @map("membership_id") @db.Uuid
+  removedAt      DateTime? @map("removed_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  event        Event        @relation(fields: [eventId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  membership   Membership   @relation("EventResponsible", fields: [membershipId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@unique([id, organizationId])
+  @@unique([organizationId, eventId, membershipId])
+  @@index([organizationId, membershipId])
+  @@map("event_responsible")
+}
+
+model Task {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  matterId       String       @map("matter_id") @db.Uuid
+  assigneeId     String       @map("assignee_id") @db.Uuid
+  creatorId      String       @map("creator_id") @db.Uuid
+  title          String
+  dueAt          DateTime     @map("due_at") @db.Timestamptz(3)
+  status         TaskStatus   @default(todo)
+  priority       TaskPriority @default(medium)
+  completedAt    DateTime?    @map("completed_at") @db.Timestamptz(3)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  matter       Matter          @relation(fields: [matterId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  assignee     Membership      @relation("TaskAssignee", fields: [assigneeId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  creator      Membership      @relation("TaskCreator", fields: [creatorId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  checklist    ChecklistItem[]
+  comments     Comment[]
+
+  @@unique([id, organizationId])
+  // Lets a checklist item or a note point at a task of its own Matter only.
+  @@unique([id, matterId, organizationId])
+  @@index([organizationId, matterId, dueAt])
+  @@index([organizationId, assigneeId, status, dueAt])
+  @@map("task")
+}
+
+model ChecklistItem {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  matterId       String   @map("matter_id") @db.Uuid
+  taskId         String?  @map("task_id") @db.Uuid
+  position       Int
+  text           String
+  done           Boolean  @default(false)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  matter       Matter       @relation(fields: [matterId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  task         Task?        @relation(fields: [taskId, matterId, organizationId], references: [id, matterId, organizationId], onDelete: Restrict)
+
+  @@unique([id, organizationId])
+  @@index([organizationId, matterId, taskId, position])
+  @@map("checklist_item")
+}
+
+/// An Internal note. Never client-visible. The migration makes saved rows unchangeable.
+model Comment {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  matterId       String   @map("matter_id") @db.Uuid
+  taskId         String?  @map("task_id") @db.Uuid
+  authorId       String   @map("author_id") @db.Uuid
+  body           String
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  matter       Matter           @relation(fields: [matterId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  task         Task?            @relation(fields: [taskId, matterId, organizationId], references: [id, matterId, organizationId], onDelete: Restrict)
+  author       Membership       @relation("CommentAuthor", fields: [authorId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  mentions     CommentMention[]
+
+  @@unique([id, organizationId])
+  @@index([organizationId, matterId, createdAt])
+  @@index([organizationId, taskId, createdAt])
+  @@map("comment")
+}
+
+model CommentMention {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  commentId      String   @map("comment_id") @db.Uuid
+  membershipId   String   @map("membership_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  comment      Comment      @relation(fields: [commentId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  membership   Membership   @relation("CommentMention", fields: [membershipId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@unique([id, organizationId])
+  @@unique([organizationId, commentId, membershipId])
+  @@index([organizationId, membershipId])
+  @@map("comment_mention")
+}
+
+model Document {
+  id             String           @id @default(uuid()) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  matterId       String           @map("matter_id") @db.Uuid
+  creatorId      String           @map("creator_id") @db.Uuid
+  name           String
+  category       DocumentCategory
+  tags           String[]         @default([])
+  restricted     Boolean          @default(false)
+  archivedAt     DateTime?        @map("archived_at") @db.Timestamptz(3)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  matter       Matter            @relation(fields: [matterId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  creator      Membership        @relation("DocumentCreator", fields: [creatorId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  versions     DocumentVersion[]
+  access       DocumentAccess[]
+
+  @@unique([id, organizationId])
+  @@index([organizationId, matterId, archivedAt])
+  @@map("document")
+}
+
+/// One uploaded file. The migration makes rows unchangeable.
+model DocumentVersion {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  documentId     String   @map("document_id") @db.Uuid
+  uploadedById   String   @map("uploaded_by") @db.Uuid
+  number         Int
+  fileKey        String   @unique @map("file_key")
+  size           Int
+  mime           String
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  document     Document     @relation(fields: [documentId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  uploadedBy   Membership   @relation("DocumentUploader", fields: [uploadedById, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@unique([id, organizationId])
+  @@unique([organizationId, documentId, number])
+  @@map("document_version")
+}
+
+/// Who may open a restricted document, besides the Responsible Lawyer and Managing Partners.
+model DocumentAccess {
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  documentId     String    @map("document_id") @db.Uuid
+  membershipId   String    @map("membership_id") @db.Uuid
+  removedAt      DateTime? @map("removed_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  document     Document     @relation(fields: [documentId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  membership   Membership   @relation("DocumentAccess", fields: [membershipId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@unique([id, organizationId])
+  @@unique([organizationId, documentId, membershipId])
+  @@index([organizationId, membershipId])
+  @@map("document_access")
+}
+
+/// Holds IDs only. Names and titles are read, and access checked again, when it is shown.
+model Notification {
+  id             String             @id @default(uuid()) @db.Uuid
+  organizationId String             @map("organization_id") @db.Uuid
+  membershipId   String             @map("membership_id") @db.Uuid
+  matterId       String             @map("matter_id") @db.Uuid
+  type           NotificationType
+  targetType     NotificationTarget @map("target_type")
+  targetId       String             @map("target_id") @db.Uuid
+  readAt         DateTime?          @map("read_at") @db.Timestamptz(3)
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  membership   Membership   @relation("NotificationRecipient", fields: [membershipId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  matter       Matter       @relation(fields: [matterId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@unique([id, organizationId])
+  @@index([organizationId, membershipId, readAt, createdAt])
+  @@map("notification")
 }
 
 // =============================================================================
