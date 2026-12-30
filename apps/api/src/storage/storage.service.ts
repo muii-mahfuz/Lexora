@@ -62,7 +62,10 @@ export class StorageService {
     return `${organizationId}/${randomUUID()}`;
   }
 
-  /** Accepts one file of exactly this type and size. */
+  /**
+   * Accepts a file of exactly this type and size. The link works again until it expires, so copy a
+   * checked file to a new key before recording it. Otherwise it could still be swapped.
+   */
   async signUpload(key: string, mime: string, size: number, now = new Date()): Promise<SignedUpload> {
     const { client, bucket } = this.storage;
     const url = await getSignedUrl(

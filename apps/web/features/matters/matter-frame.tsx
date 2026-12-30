@@ -43,14 +43,15 @@ export function MatterFrame({ matterId, children }: { matterId: string; children
   const matter = useMatter(matterId);
   const heading = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
-  const loaded = Boolean(matter.data);
+  // An error replaces the heading, so a retry brings a new one to watch.
+  const shown = Boolean(matter.data) && !matter.isError;
 
   useEffect(() => {
     if (!heading.current) return;
     const watch = new IntersectionObserver(([entry]) => setScrolled(entry ? !entry.isIntersecting : false), { rootMargin: '-56px 0px 0px' });
     watch.observe(heading.current);
     return () => watch.disconnect();
-  }, [loaded]);
+  }, [shown]);
 
   const back = { label: 'Matters', href: firmPath(orgId, '/matters') };
   if (matter.isError) return <><PageHeader back={back} title="Matter" /><LoadError error={matter.error} what="Matter" onRetry={() => void matter.refetch()} /></>;
