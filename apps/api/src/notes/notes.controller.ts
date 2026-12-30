@@ -17,6 +17,12 @@ export class NotesController {
     return this.notes.list(access);
   }
 
+  @Get('people')
+  async people(@Param('orgId') orgId: string, @Param('matterId') matterId: string, @Req() req: unknown) {
+    const access = await this.access.requireMatter(req, orgId, matterId, 'matter.view');
+    return this.notes.people(access);
+  }
+
   @Post()
   async create(@Param('orgId') orgId: string, @Param('matterId') matterId: string, @Body() body: unknown, @Req() req: unknown) {
     const access = await this.access.requireMatter(req, orgId, matterId, 'matter.work', { change: true });

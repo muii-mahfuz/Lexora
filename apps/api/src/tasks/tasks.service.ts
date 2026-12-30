@@ -7,6 +7,7 @@ import { dhakaDate } from '../common/dhaka';
 import { personSelect, toPerson, type Person } from '../common/person';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { conflict, invalid, missing, recordId } from '../common/problem';
+import { notify } from '../notifications/notify';
 import { MAX_CHECKLIST, type TaskInput } from './tasks.dto';
 
 const taskSelect = {
@@ -62,6 +63,7 @@ export class TasksService {
         await tx.checklistItem.createMany({ data: checklist.map((text, position) => ({ organizationId, matterId, taskId: id, position, text })) });
       }
       await auditWork(tx, access, 'task.created', 'task', id);
+      await this.tellAssignee(tx, access, id, input.assigneeId);
       return this.read(tx, access, id);
     });
   }
@@ -69,8 +71,10 @@ export class TasksService {
   async update(access: MatterRequestAccess, taskId: string, input: TaskInput): Promise<TaskView> {
     return this.change(access, taskId, async (tx, task) => {
       // Someone who has since left the team may keep a task until it is handed over.
-      if (input.assigneeId !== task.assigneeId) await this.requireTeamMember(tx, access, input.assigneeId);
+      const handedOver = input.assigneeId !== task.assigneeId;
+      if (handedOver) await this.requireTeamMember(tx, access, input.assigneeId);
       await tx.task.update({ where: { id: task.id }, data: input });
+      if (handedOver) await this.tellAssignee(tx, access, task.id, input.assigneeId);
     });
   }
 
@@ -98,6 +102,10 @@ export class TasksService {
       const { count } = await tx.checklistItem.updateMany({ where: { id, taskId: task.id, organizationId: access.actor.organizationId }, data: { done } });
       if (count === 0) missing('Checklist item', access.requestId);
     });
+  }
+
+  private tellAssignee(tx: Prisma.TransactionClient, { actor, matter }: MatterRequestAccess, taskId: string, assigneeId: string): Promise<void> {
+    return notify(tx, { organizationId: actor.organizationId, matterId: matter.matterId, by: actor.membershipId, to: [assigneeId], type: 'task_assigned', target: 'task', targetId: taskId });
   }
 
   /** Every change locks the task, so two people changing it at once cannot mix their changes. */

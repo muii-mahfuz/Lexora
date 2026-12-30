@@ -24,6 +24,8 @@ export const keys = {
   events: (orgId: string, matterId: string) => [orgId, 'matters', matterId, 'events'] as const,
   documents: (orgId: string, matterId: string) => [orgId, 'matters', matterId, 'documents'] as const,
   notes: (orgId: string, matterId: string) => [orgId, 'matters', matterId, 'notes'] as const,
+  notePeople: (orgId: string, matterId: string) => [orgId, 'matters', matterId, 'note-people'] as const,
+  notifications: (orgId: string) => [orgId, 'notifications'] as const,
   members: (orgId: string) => [orgId, 'members'] as const,
   invitations: (orgId: string) => [orgId, 'invitations'] as const,
 };
@@ -78,6 +80,11 @@ export function useDocuments(matterId: string) {
 export function useNotes(matterId: string) {
   const { orgId } = useFirm();
   return useQuery({ queryKey: keys.notes(orgId, matterId), queryFn: () => createNotesApi(orgId, matterId).list(), enabled: Boolean(matterId) });
+}
+/** Who can be mentioned in a note of this Matter. */
+export function useNotePeople(matterId: string) {
+  const { orgId } = useFirm();
+  return useQuery({ queryKey: keys.notePeople(orgId, matterId), queryFn: () => createNotesApi(orgId, matterId).people() });
 }
 /** Puts the record the server returned in place of the old one, so every view of the list agrees at once. */
 export function useSaveInList<T extends { id: string }>(key: readonly string[], order: (a: T, b: T) => number) {

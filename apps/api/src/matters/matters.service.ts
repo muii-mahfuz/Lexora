@@ -5,6 +5,7 @@ import type { Actor } from '../access/access-policy';
 import { holdMatterState, visibleMatters } from '../access/matter-scope';
 import { appendAudit } from '../common/audit/audit-writer';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { notify } from '../notifications/notify';
 import type { AcceptIntakeInput } from './matters.dto';
 
 export type MatterErrorCode = 'NOT_FOUND' | 'INVALID_STATE' | 'MATTER_CLOSED' | 'LAWYER_NOT_FOUND' | 'VALIDATION_ERROR';
@@ -108,6 +109,7 @@ export class MattersService {
       await appendAudit(tx, { organizationId, actorId: actorIdentityId, action: 'intake.accepted', targetType: 'intake_request', targetId: intakeRequestId, requestId, at: now });
       await appendAudit(tx, { organizationId, actorId: actorIdentityId, action: 'matter.created', targetType: 'matter', targetId: matter.id, requestId, matterNumber, billingModel: accept.billingModel, at: now });
       await appendAudit(tx, { organizationId, actorId: actorIdentityId, action: 'matter.lawyer_assigned', targetType: 'matter', targetId: matter.id, requestId, assignedMembershipId: lawyer.id, at: now });
+      await notify(tx, { organizationId, matterId: matter.id, by: actorMembershipId, to: [lawyer.id], type: 'matter_assigned', target: 'matter', targetId: matter.id });
       return { ok: true as const, data: matter };
     });
   }
@@ -139,7 +141,7 @@ export class MattersService {
     organizationId: string,
     matterId: string,
     membershipId: string,
-    actorIdentityId: string,
+    actor: { identityId: string; membershipId: string },
     requestId: string,
     now = new Date(),
   ): Promise<MatterResult<unknown>> {
@@ -156,7 +158,8 @@ export class MattersService {
         create: { organizationId, matterId, membershipId },
         update: { removedAt: null },
       });
-      await appendAudit(tx, { organizationId, actorId: actorIdentityId, action: 'matter.lawyer_assigned', targetType: 'matter', targetId: matterId, requestId, assignedMembershipId: membershipId, at: now });
+      await appendAudit(tx, { organizationId, actorId: actor.identityId, action: 'matter.lawyer_assigned', targetType: 'matter', targetId: matterId, requestId, assignedMembershipId: membershipId, at: now });
+      await notify(tx, { organizationId, matterId, by: actor.membershipId, to: [membershipId], type: 'matter_assigned', target: 'matter', targetId: matterId });
       return { ok: true as const, data: { matterId, membershipId, alreadyAssigned: false } };
     });
   }

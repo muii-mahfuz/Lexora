@@ -89,7 +89,7 @@ export class MattersController {
     const { actor, requestId } = await this.access.requireMatter(req, orgId, id, 'matter.assign', { change: true });
     const parsed = validateAssignLawyerInput(body);
     if (!parsed.ok) throw new BadRequestException(apiError('VALIDATION_ERROR', 'Invalid lawyer assignment', requestId, parsed.fields));
-    const result = await this.matters.assignLawyer(orgId, id, parsed.value.membershipId, actor.identityId, requestId);
+    const result = await this.matters.assignLawyer(orgId, id, parsed.value.membershipId, actor, requestId);
     if (!result.ok) this.failure(result.code, result.message, requestId);
     return result.data;
   }
