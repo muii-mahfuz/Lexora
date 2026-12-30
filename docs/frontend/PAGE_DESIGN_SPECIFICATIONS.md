@@ -78,7 +78,7 @@ The header stays sticky and compacts to reference, title and state on scroll. Ea
 | Tasks | One list, section 6 |
 | Court dates | Cases, and the hearings, meetings and deadlines around them, section 6 |
 | Documents | Section 5 |
-| Notes | Internal notes and comments with mentions; "Internal" label |
+| Notes | Internal notes, newest first, with those written on tasks. The "Internal" label with a lock is always in view. Text being written stays while another tab is open, in memory only. A saved note cannot be changed. Mentions are planned |
 | Updates | Drafts and published; only the Responsible Lawyer publishes |
 | Team | Responsible Lawyer and members; Partner or Responsible Lawyer manages; only Lawyers and Partners join |
 | Finance | Time, expenses, invoices, retainer, billing model, by permission |
