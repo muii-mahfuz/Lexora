@@ -8,6 +8,7 @@ import { createCourtDatesApi } from './api/court-dates-api';
 import { createDocumentsApi } from './api/documents-api';
 import { createNotesApi } from './api/notes-api';
 import { createTasksApi } from './api/tasks-api';
+import { getTimeline } from './api/timeline-api';
 import { listInvitations, listMembers } from './api/people-api';
 import { useFirm } from './firm-context';
 
@@ -24,6 +25,7 @@ export const keys = {
   events: (orgId: string, matterId: string) => [orgId, 'matters', matterId, 'events'] as const,
   documents: (orgId: string, matterId: string) => [orgId, 'matters', matterId, 'documents'] as const,
   notes: (orgId: string, matterId: string) => [orgId, 'matters', matterId, 'notes'] as const,
+  timeline: (orgId: string, matterId: string) => [orgId, 'matters', matterId, 'timeline'] as const,
   notePeople: (orgId: string, matterId: string) => [orgId, 'matters', matterId, 'note-people'] as const,
   notifications: (orgId: string) => [orgId, 'notifications'] as const,
   members: (orgId: string) => [orgId, 'members'] as const,
@@ -80,6 +82,11 @@ export function useDocuments(matterId: string) {
 export function useNotes(matterId: string) {
   const { orgId } = useFirm();
   return useQuery({ queryKey: keys.notes(orgId, matterId), queryFn: () => createNotesApi(orgId, matterId).list(), enabled: Boolean(matterId) });
+}
+/** Always fetched again, because every change in the Matter adds to it. */
+export function useTimeline(matterId: string) {
+  const { orgId } = useFirm();
+  return useQuery({ queryKey: keys.timeline(orgId, matterId), queryFn: () => getTimeline(orgId, matterId), staleTime: 0 });
 }
 /** Who can be mentioned in a note of this Matter. */
 export function useNotePeople(matterId: string) {

@@ -12,11 +12,13 @@ import { Field, Select } from '../../components/ui/field';
 import { Dialog } from '../../components/ui/overlay';
 import { assignLawyer } from '../../lib/api/matters-api';
 import { useFirm } from '../../lib/firm-context';
+import { formatMoment } from '../../lib/due';
 import { formatDate, initials, sentence } from '../../lib/format';
 import { matterTeamChoices } from '../../lib/matter-team';
 import { firmPath } from '../../lib/navigation';
 import { notify } from '../../lib/notify';
-import { keys, useIntake, useMatter, useMembers } from '../../lib/queries';
+import { keys, useEvents, useIntake, useMatter, useMembers, useTimeline } from '../../lib/queries';
+import { TimelineRow } from './timeline/timeline-row';
 
 function AddToTeam({ matterId, assigned, open, onOpenChange }: { matterId: string; assigned: string[]; open: boolean; onOpenChange: (open: boolean) => void }) {
   const { orgId } = useFirm();
@@ -67,6 +69,42 @@ function Origin({ intakeId, number, openedAt }: { intakeId: string; number: stri
   );
 }
 
+/** The next three dates. One whose time has passed stays first until someone says how it went. */
+function NextDates({ matterId }: { matterId: string }) {
+  const { orgId } = useFirm();
+  const events = useEvents(matterId);
+  const next = events.data?.filter((event) => event.status === 'scheduled').slice(0, 3);
+  const all = firmPath(orgId, `/matters/${matterId}/court-dates`);
+  return (
+    <Sheet flush title="Next dates" action={<Link href={all} className="rounded-sm text-sm text-primary hover:underline">All dates</Link>}>
+      {!next ? <p className="px-6 pb-6 text-muted max-md:px-4">{events.isError ? 'The dates could not be loaded.' : 'Loading the dates.'}</p>
+        : next.length === 0 ? <p className="px-6 pb-6 text-muted max-md:px-4">Nothing is coming up.</p> : (
+          <ul>
+            {next.map((event) => (
+              <li key={event.id} className="border-t">
+                <Link href={`${all}?date=${event.id}`} className="block px-6 py-3.5 transition-colors duration-120 hover:bg-sunken focus-visible:-outline-offset-2 max-md:px-4">
+                  <span className="block font-[560] break-words">{event.title}</span>
+                  <span className="block text-sm text-muted">{sentence(event.kind)}, {formatMoment(event.startsAt)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+    </Sheet>
+  );
+}
+
+function Latest({ matterId }: { matterId: string }) {
+  const { orgId } = useFirm();
+  const timeline = useTimeline(matterId);
+  return (
+    <Sheet flush title="Latest" action={<Link href={firmPath(orgId, `/matters/${matterId}/timeline`)} className="rounded-sm text-sm text-primary hover:underline">Whole timeline</Link>}>
+      {timeline.data ? <ul>{timeline.data.slice(0, 5).map((entry) => <TimelineRow key={entry.id} matterId={matterId} entry={entry} relative />)}</ul>
+        : <p className="px-6 pb-6 text-muted max-md:px-4">{timeline.isError ? 'The timeline could not be loaded.' : 'Loading what happened.'}</p>}
+    </Sheet>
+  );
+}
+
 export function MatterOverview({ matterId }: { matterId: string }) {
   const { orgId, can } = useFirm();
   const matter = useMatter(matterId);
@@ -87,22 +125,26 @@ export function MatterOverview({ matterId }: { matterId: string }) {
       </Sheet>
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="grid min-w-0 gap-6">
+          <Latest matterId={matterId} />
           <Sheet title="Parties"><Parties parties={parties} /></Sheet>
           {can('intake.register') && <Origin intakeId={intakeRequestId} number={number} openedAt={createdAt} />}
         </div>
-        <Sheet title="Team" action={can('matter.assign') && state !== 'closed' && <Button variant="secondary" size="sm" onClick={() => setAdding(true)}><UserPlus /> Add to team</Button>}>
-          <ul className="divide-y">
-            {team.map((member) => {
-              const name = member.membership.identity?.fullName ?? 'Unknown';
-              return (
-                <li key={member.membershipId} className="flex min-h-15 items-center gap-3 py-2">
-                  <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-tint text-sm font-[600] text-primary">{initials(name)}</span>
-                  <span className="min-w-0"><span className="block font-[600]">{name}</span><span className="block text-sm text-muted">{member.membershipId === responsibleLawyerId ? 'Responsible lawyer' : sentence(member.membership.role)}</span></span>
-                </li>
-              );
-            })}
-          </ul>
-        </Sheet>
+        <div className="grid gap-6">
+          <NextDates matterId={matterId} />
+          <Sheet title="Team" action={can('matter.assign') && state !== 'closed' && <Button variant="secondary" size="sm" onClick={() => setAdding(true)}><UserPlus /> Add to team</Button>}>
+            <ul className="divide-y">
+              {team.map((member) => {
+                const name = member.membership.identity?.fullName ?? 'Unknown';
+                return (
+                  <li key={member.membershipId} className="flex min-h-15 items-center gap-3 py-2">
+                    <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-tint text-sm font-[600] text-primary">{initials(name)}</span>
+                    <span className="min-w-0"><span className="block font-[600]">{name}</span><span className="block text-sm text-muted">{member.membershipId === responsibleLawyerId ? 'Responsible lawyer' : sentence(member.membership.role)}</span></span>
+                  </li>
+                );
+              })}
+            </ul>
+          </Sheet>
+        </div>
       </div>
       {can('matter.assign') && <AddToTeam matterId={matterId} assigned={members.map((member) => member.membershipId)} open={adding} onOpenChange={setAdding} />}
     </>
