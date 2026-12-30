@@ -39,6 +39,7 @@ const built: ReadonlyArray<{ label: string; path: string }> = [
   { label: 'Court dates', path: '/court-dates' },
   { label: 'Documents', path: '/documents' },
   { label: 'Notes', path: '/notes' },
+  { label: 'Timeline', path: '/timeline' },
 ];
 
 export function matterTabs(orgId: string, matterId: string, tabs = built): MatterTab[] {

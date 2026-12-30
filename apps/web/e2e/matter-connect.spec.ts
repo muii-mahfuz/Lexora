@@ -118,6 +118,42 @@ test('a task and a mention reach the person as notifications that lead to them',
   await expect(sadia.getByRole('dialog').getByText('No unread notifications')).toBeVisible();
 });
 
+test('the timeline shows what happened and opens it, without naming a restricted document', async ({ browser }) => {
+  const name = unique('Private advice');
+  const sadia = await as(browser, 'sadia.rahman');
+  const url = await openMatter(sadia, DEMURRAGE, '/documents?new=1');
+  await sadia.getByLabel('Choose files').setInputFiles({ name: `${name}.txt`, mimeType: 'text/plain', buffer: Buffer.from('private') });
+  await sadia.getByLabel('Category').selectOption('other');
+  await sadia.getByRole('dialog').getByRole('button', { name: 'Upload' }).click();
+  await sadia.getByRole('row').filter({ hasText: name }).getByRole('button', { name }).first().click();
+  await sadia.getByRole('button', { name: 'Change who can open it' }).click();
+  await sadia.getByRole('radio', { name: /^Restricted/u }).check();
+  await sadia.getByRole('button', { name: 'Save' }).click();
+  await expect(sadia.getByText('Document restricted')).toBeVisible();
+
+  await sadia.goto(`${url}/timeline`);
+  const entry = sadia.getByRole('listitem').filter({ hasText: name });
+  await expect(entry).toContainText('Document added by Sadia Rahman');
+  await expectAccessible(sadia);
+  await sadia.getByRole('button', { name: 'Notes', exact: true }).click();
+  await expect(entry).toHaveCount(0);
+  await sadia.getByRole('button', { name: 'Everything' }).click();
+  await entry.getByRole('link').click();
+  await expect(sadia.getByRole('dialog').getByRole('heading', { name })).toBeVisible();
+
+  const farhan = await as(browser, 'lawyer.shared');
+  // Newest first, so its entry would be among the first rows. Wait for rows, or an empty page would pass.
+  for (const [tab, loaded] of [
+    ['', farhan.getByText(/ by (Sadia Rahman|Farhan Counsel)/u)],
+    ['/timeline', farhan.getByRole('region', { name: /\d{4}/u })],
+    ['/documents', farhan.getByRole('row').filter({ hasText: 'Statement of claim' })],
+  ] as const) {
+    await farhan.goto(url + tab);
+    await expect(loaded.first()).toBeVisible();
+    await expect(farhan.getByText(name)).toHaveCount(0);
+  }
+});
+
 test('a note with a name in it is not saved until the name is known', async ({ browser }) => {
   const sadia = await as(browser, 'sadia.rahman');
   await sadia.route(/\/notes\/people$/u, (route) => route.abort());
