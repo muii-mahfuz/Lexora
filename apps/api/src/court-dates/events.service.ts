@@ -53,10 +53,10 @@ export class EventsService {
     return rows.map(toView);
   }
 
-  /** Dates between two moments in every Matter this person can open, without the cancelled ones. */
+  /** Dates between two moments in every Matter this person can open, without the cancelled ones and those a Closed Matter left open. */
   async listBetween(actor: Actor, { from, to }: { from: Date; to: Date }): Promise<Array<EventView & { matter: MatterName }>> {
     const rows = await this.prisma.event.findMany({
-      where: { organizationId: actor.organizationId, startsAt: { gte: from, lte: to }, status: { not: 'cancelled' }, matter: visibleMatters(actor) },
+      where: { organizationId: actor.organizationId, startsAt: { gte: from, lte: to }, status: { not: 'cancelled' }, matter: visibleMatters(actor), NOT: { status: 'scheduled', matter: { state: 'closed' } } },
       select: { ...eventSelect, matter: matterNameSelect },
       orderBy: [{ startsAt: 'asc' }, { createdAt: 'asc' }],
     });

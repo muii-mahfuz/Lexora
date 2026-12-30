@@ -30,10 +30,14 @@ export function NoteForm({ matterId, taskId = null }: { matterId: string; taskId
   const { orgId } = useFirm();
   const save = useSaveInList<Note>(keys.notes(orgId, matterId), (a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id));
   const [draft, update, reset] = useDraft(`${matterId}-note-${taskId ?? 'matter'}`, { body: '' });
-  const people = useNotePeople(matterId).data ?? [];
+  const people = useNotePeople(matterId);
   const [error, setError] = useState<string>();
   const add = useMutation({
-    mutationFn: () => createNotesApi(orgId, matterId).create(draft.body.trim(), taskId, mentionedIds(draft.body, people)),
+    mutationFn: async () => {
+      // A saved note cannot be changed, so a name in it is never sent before the names are known.
+      const known = people.data ?? (draft.body.includes('@') ? (await people.refetch({ throwOnError: true })).data : undefined) ?? [];
+      return createNotesApi(orgId, matterId).create(draft.body.trim(), taskId, mentionedIds(draft.body, known));
+    },
     onSuccess: async (saved) => {
       await save(saved);
       const told = saved.mentions.map((person) => person.name);
@@ -50,7 +54,7 @@ export function NoteForm({ matterId, taskId = null }: { matterId: string; taskId
   return (
     <form onSubmit={submit} noValidate className="grid gap-3">
       <FormError error={add.error} />
-      <Field label="Write a note" error={error} hint="Clients never see this. A saved note cannot be changed.">{(props) => <MentionBox {...props} rows={taskId ? 3 : 4} maxLength={5000} value={draft.body} people={people} onValue={(body) => update({ body })} />}</Field>
+      <Field label="Write a note" error={error} hint="Clients never see this. A saved note cannot be changed.">{(props) => <MentionBox {...props} rows={taskId ? 3 : 4} maxLength={5000} value={draft.body} people={people.data ?? []} onValue={(body) => update({ body })} />}</Field>
       <Button type="submit" size="sm" className="justify-self-start" loading={add.isPending}>Save note</Button>
     </form>
   );

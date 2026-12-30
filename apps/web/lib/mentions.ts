@@ -27,7 +27,7 @@ export function mentionedIds(body: string, people: readonly Named[]): string[] {
 
 /** The name being typed after an @, right before the cursor, and the people it could be. */
 export function findMention<T extends Named>(text: string, cursor: number, people: readonly T[]): { start: number; options: T[] } | null {
-  const typed = /(?:^|[\s(])@([^\n@]{0,60})$/u.exec(text.slice(0, cursor))?.[1];
+  const typed = /(?:^|[\s(])@((?!\s)[^\n@]{0,60})$/u.exec(text.slice(0, cursor))?.[1];
   if (typed === undefined) return null;
   const query = typed.toLowerCase();
   const options = people.filter(({ name }) => name.toLowerCase().includes(query)

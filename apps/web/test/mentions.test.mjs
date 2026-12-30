@@ -23,6 +23,6 @@ test('names are offered while one is typed after an @', () => {
   assert.deepEqual(at('@'), ['1', '2', '3', '4']);
   assert.deepEqual(at('Ask @rah'), ['2', '4']);
   assert.deepEqual(at('Ask @সিদ্দিকা'), ['3']);
-  for (const text of ['Ask', 'mail a@rah', '@Sadia Rahman ', '@Sadia Rahman please', '@nobody', '@\n']) assert.equal(at(text), undefined, text);
+  for (const text of ['Ask', 'mail a@rah', '@Sadia Rahman ', '@Sadia Rahman please', '@nobody', '@\n', 'at a rate @ ']) assert.equal(at(text), undefined, text);
   assert.equal(findMention('Ask @rah', 8, people)?.start, 4);
 });

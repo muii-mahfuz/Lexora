@@ -223,3 +223,18 @@ test('tasks and court dates of every Matter come together in Tasks, Calendar and
   await date.getByRole('link').click();
   await expect(sadia.getByRole('dialog').getByRole('heading', { name: meeting })).toBeVisible();
 });
+
+test('a note with a name in it is not saved until the name is known', async ({ browser }) => {
+  const sadia = await as(browser, 'sadia.rahman');
+  await sadia.route(/\/notes\/people$/u, (route) => route.abort());
+  await openMatter(sadia, DEMURRAGE, '/notes');
+  const note = sadia.getByLabel('Write a note');
+  const text = `@Farhan Counsel ${unique('please check')}`;
+  await note.fill(text);
+  await sadia.getByRole('button', { name: 'Save note' }).click();
+  await expect(sadia.getByRole('main').getByRole('alert')).toBeVisible({ timeout: 20_000 });
+  await expect(note).toHaveValue(text);
+  await sadia.unroute(/\/notes\/people$/u);
+  await sadia.getByRole('button', { name: 'Save note' }).click();
+  await expect(sadia.getByText('Farhan Counsel will be told.')).toBeVisible();
+});

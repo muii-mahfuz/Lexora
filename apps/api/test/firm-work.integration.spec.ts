@@ -25,13 +25,14 @@ describeWithDatabase('Work across the Matters of a firm', () => {
     await task('Elsewhere', siblingId, 15);
     await task('Finished', matterId, 10, 'done');
     await task('Dropped', matterId, 10, 'cancelled');
-    const event = (title: string, matter: string, startsAt: string, status: 'scheduled' | 'missed' | 'cancelled' = 'scheduled') =>
+    const event = (title: string, matter: string, startsAt: string, status: 'scheduled' | 'completed' | 'missed' | 'cancelled' = 'scheduled') =>
       prisma.event.create({ data: { ...own, matterId: matter, kind: 'meeting', title, status, startsAt: new Date(startsAt), responsible: { create: { membership: { connect: { id: lead.membershipId } }, organization: { connect: { id: organizationId } } } } } });
     await event('Night before', matterId, '2027-01-13T17:59:00Z'); // 11:59 pm on the 13th in Dhaka.
     await event('First minute', matterId, '2027-01-13T18:00:00Z');
     await event('Elsewhere', siblingId, '2027-01-15T04:00:00Z', 'missed');
     await event('Last minute', matterId, '2027-01-20T17:59:00Z');
     await event('Next day', matterId, '2027-01-20T18:00:00Z');
+    await event('Held before closing', matterId, '2027-01-19T04:00:00Z', 'completed');
     await event('Called off', matterId, '2027-01-16T04:00:00Z', 'cancelled');
   });
   afterAll(() => world.prisma.$disconnect());
@@ -43,15 +44,16 @@ describeWithDatabase('Work across the Matters of a firm', () => {
     expect((await tasks.list(world.orgId, world.as(world.teammate)))[0]).toMatchObject({ dueOn: '2027-01-10', assignee: { name: 'Lina Lead' }, matter: { id: world.matterId, title: 'World Matter' } });
   });
 
-  it('leaves out the tasks of a Closed Matter', async () => {
+  it('leaves out what a Closed Matter left open, because nobody can change it any more', async () => {
     await world.setState('closed');
     expect(await taskTitles(world.partner)).toEqual(['Elsewhere']);
+    expect(await dateTitles(world.partner)).toEqual(['Elsewhere', 'Held before closing']);
     await world.setState('open');
   });
 
   it('lists court dates of whole days in Dhaka, only from Matters the person can open', async () => {
-    expect(await dateTitles(world.partner)).toEqual(['First minute', 'Elsewhere', 'Last minute']);
-    expect(await dateTitles(world.teammate)).toEqual(['First minute', 'Last minute']);
+    expect(await dateTitles(world.partner)).toEqual(['First minute', 'Elsewhere', 'Held before closing', 'Last minute']);
+    expect(await dateTitles(world.teammate)).toEqual(['First minute', 'Held before closing', 'Last minute']);
     expect(await dateTitles(world.outsider)).toEqual([]);
     expect((await calendar.list(world.orgId, { from: '2027-01-14', to: '2027-01-14' }, world.as(world.lead)))[0]).toMatchObject({ responsible: [{ name: 'Lina Lead' }], matter: { id: world.matterId } });
   });

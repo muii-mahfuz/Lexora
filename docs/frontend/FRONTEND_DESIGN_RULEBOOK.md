@@ -81,13 +81,13 @@ Dark bottle green shell, white sheets on a pale desk, green for action, marigold
 
 ### Sidebar
 
-Top: logo and search. Bottom: firm switcher, then the account menu with theme and sign out. Each item has an icon; collapsed items show a tooltip. The collapse choice is saved per browser. From 768 to 1023 px the sidebar is always collapsed.
+Top: logo, search and notifications. Bottom: firm switcher, then the account menu with theme and sign out. Each item has an icon; collapsed items show a tooltip. The collapse choice is saved per browser. From 768 to 1023 px the sidebar is always collapsed.
 
 A marigold number beside an item counts what waits for this person, from `lib/waiting.ts`. The Overview list and the request pager use the same function, so the numbers always agree.
 
 ### Phone
 
-Below 768 px there is no sidebar. A green bar on top has the logo, firm name, search and account. The sections sit in a tab bar at the bottom, within reach of a thumb.
+Below 768 px there is no sidebar. A green bar on top has the logo, firm name, notifications, search and account. The sections sit in a tab bar at the bottom, within reach of a thumb. It holds five places at most. A person with more sections sees the first four and "More", which opens the rest, carries their waiting count and is marked while one of them is open.
 
 The table below is the full plan. Build only sections that have a backend; do not add placeholder pages.
 
