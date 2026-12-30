@@ -22,6 +22,8 @@ describe('file types', () => {
     for (const kind of kinds) expect(await check(kind, program)).toBe(false);
     expect(await check('docx', samples.docx.subarray(0, 40))).toBe(false);
     expect(await check('docx', zip(['readme.txt']))).toBe(false);
+    expect(await check('docx', zip(['word/document.xml']))).toBe(false);
+    expect(await check('docx', zip(['[Content_Types].xml']))).toBe(false);
     expect(await check('docx', zip(['[Content_Types].xml', 'word/document.xml', 'word/vbaProject.bin']))).toBe(false);
   });
 
