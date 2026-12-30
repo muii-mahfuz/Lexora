@@ -235,7 +235,7 @@ test('a lawyer who is not on the Matter is kept out of every part of it', async 
   await expect(imtiaz.getByRole('heading', { level: 1 })).toHaveText('Matters');
   await expect(imtiaz.getByText('Demurrage claim', { exact: false })).toHaveCount(0);
   const matter = url.replace(/\/documents$/u, '');
-  for (const tab of ['', '/tasks', '/court-dates', '/documents', '/notes']) {
+  for (const tab of ['', '/tasks', '/court-dates', '/documents', '/notes', '/timeline']) {
     await imtiaz.goto(matter + tab);
     await expect(imtiaz.getByText('You do not have access')).toBeVisible();
     await expect(imtiaz.getByText('Karnaphuli', { exact: false })).toHaveCount(0);
@@ -254,7 +254,7 @@ for (const theme of ['light', 'dark'] as const) {
     const page = await (await browser.newContext({ colorScheme: theme, viewport: { width: 320, height: 640 } })).newPage();
     await signIn(page, 'partner.a@lexora.test', SEED);
     const url = await openMatter(page, 'Savar land partition');
-    for (const tab of ['tasks', 'tasks?new=1', 'court-dates', 'court-dates?new=case', 'court-dates?new=date', 'documents', 'documents?new=1', 'notes']) {
+    for (const tab of ['tasks', 'tasks?new=1', 'court-dates', 'court-dates?new=case', 'court-dates?new=date', 'documents', 'documents?new=1', 'documents?view=archived', 'notes', 'timeline', '']) {
       await page.goto(`${url}/${tab}`);
       await page.waitForLoadState('networkidle');
       await expectAccessible(page);
