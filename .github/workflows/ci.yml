@@ -25,8 +25,17 @@ jobs:
     env:
       DATABASE_URL: postgresql://lexora:lexora@localhost:5432/lexora_test?schema=public
       TEST_DATABASE_URL: postgresql://lexora:lexora@localhost:5432/lexora_test?schema=public
+      # Compose reads every setting, even though CI starts only the storage service from it.
+      POSTGRES_PASSWORD: lexora
+      S3_ENDPOINT: http://localhost:8333
+      S3_REGION: us-east-1
+      S3_BUCKET: lexora-documents
+      S3_ACCESS_KEY_ID: lexora-ci
+      S3_SECRET_ACCESS_KEY: lexora-ci-only
     steps:
       - uses: actions/checkout@v4
+      - name: Start file storage
+        run: docker compose up -d --wait storage
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
