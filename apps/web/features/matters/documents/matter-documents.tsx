@@ -59,8 +59,8 @@ export function MatterDocuments({ matterId }: { matterId: string }) {
         </ListSheet>
       )}
       <DocumentPanel document={step ? undefined : chosen} canWork={canWork} onClose={() => setParams({ document: null })} onEdit={() => setParams({ do: 'edit' })} onAddVersion={() => setParams({ do: 'version' })} />
-      {canWork && <UploadPanel key={step === 'version' ? chosen?.id : 'new'} matter={matter} document={step === 'version' ? chosen : undefined} open={params.get('new') === '1' || (step === 'version' && Boolean(chosen))} onOpenChange={(open) => { if (!open) setParams({ new: null, do: null }); }} />}
-      {canWork && chosen && <DocumentForm key={chosen.id} document={chosen} open={step === 'edit'} onOpenChange={(open) => { if (!open) setParams({ do: null }); }} />}
+      {canWork && <UploadPanel key={step === 'version' ? `version-${chosen?.id}` : 'upload'} matter={matter} document={step === 'version' ? chosen : undefined} open={params.get('new') === '1' || (step === 'version' && Boolean(chosen))} onOpenChange={(open) => { if (!open) setParams({ new: null, do: null }); }} />}
+      {canWork && chosen && <DocumentForm key={step === 'edit' ? `edit-${chosen.id}` : 'edit'} document={chosen} open={step === 'edit'} onOpenChange={(open) => { if (!open) setParams({ do: null }); }} />}
     </>
   );
 }

@@ -19,7 +19,7 @@ export function useTaskStatus(matterId: string) {
   const { orgId } = useFirm();
   const save = useSaveTask(matterId);
   const change = useMutation({
-    mutationFn: ({ task, status }: { task: Task; status: TaskStatus; undoing?: boolean }) => createTasksApi(orgId, matterId).setStatus(task.id, status),
+    mutationFn: ({ task, status, undoing }: { task: Task; status: TaskStatus; undoing?: boolean }) => createTasksApi(orgId, matterId).setStatus(task.id, status, undoing),
     onSuccess: async (saved, { task, status, undoing }) => {
       await save(saved);
       if (undoing) notify.done(`Back to “${taskStatusLabel(status)}”`, task.title);

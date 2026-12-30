@@ -123,6 +123,32 @@ describeWithDatabase('Documents of a Matter', () => {
     await expect(controller.download(world.orgId, world.matterId, id, versions[0]!.id, world.as(world.lead))).rejects.toMatchObject({ status: 503 });
   });
 
+  it('keeps the file when the answer to a finished save is lost', async () => {
+    const lostAnswer = new Proxy(world.prisma, {
+      get: (target, name) => name === '$transaction'
+        ? async (work: (tx: never) => Promise<unknown>) => { await target.$transaction(work as never); throw new Error('connection lost'); }
+        : Reflect.get(target, name) as unknown,
+    });
+    const controller = new DocumentsController(new DocumentsService(lostAnswer, storage), world.guard);
+    const body = { ...details({ name: 'Lost answer' }), ...await send('Sale deed.pdf', samples.pdf) };
+    await expect(controller.create(world.orgId, world.matterId, body, world.as(world.lead))).rejects.toThrow('connection lost');
+    const saved = (await documents.list(world.orgId, world.matterId, world.as(world.lead))).find((row) => row.name === 'Lost answer')!;
+    expect((await open(saved.id, saved.versions[0]!.id)).status).toBe(200);
+  });
+
+  it('shows a restricted document only to its people, the Responsible Lawyer and Managing Partners', async () => {
+    const { id, versions } = await upload();
+    await world.prisma.document.update({ where: { id }, data: { restricted: true } });
+    const sees = async (person: Actor) => (await documents.list(world.orgId, world.matterId, world.as(person))).some((row) => row.id === id);
+    const opens = (person: Actor) => documents.download(world.orgId, world.matterId, id, versions[0]!.id, world.as(person));
+    expect([await sees(world.lead), await sees(world.partner), await sees(world.teammate)]).toEqual([true, true, false]);
+    await expect(opens(world.teammate)).rejects.toMatchObject({ status: 404 });
+    await expect(documents.update(world.orgId, world.matterId, id, details(), world.as(world.teammate))).rejects.toMatchObject({ status: 404 });
+    await world.prisma.documentAccess.create({ data: { organizationId: world.orgId, documentId: id, membershipId: world.teammate.membershipId } });
+    expect(await sees(world.teammate)).toBe(true);
+    await expect(opens(world.teammate)).resolves.toBeDefined();
+  });
+
   it('keeps everyone else out', async () => {
     const { id, versions } = await upload();
     const { orgId, matterId } = world;

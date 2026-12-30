@@ -8,7 +8,7 @@
 | `Field` with `Input`, `Select`, `Textarea` | Every form control | Always has a visible label. The error replaces the hint and says how to fix it |
 | `ChoiceGroup` | Decisions that matter: conflict result, accept or reject | Nothing is preselected. Each option says what it leads to |
 | `Tabs` | Filtering a list or switching a view | Counts only where they help. Marigold count when it is this person's turn. The choices wrap on phones |
-| `Panel` | Reading a record or a form of up to a few steps | Slides from the right; full screen on phones |
+| `Panel` | Reading a record or a form of up to a few steps | Slides from the right; full screen on phones. Add `reading` when fields in it save at once |
 | `Dialog` | A short form | One task, up to about four fields |
 | `ConfirmDialog` | Anything that removes access or cannot be undone | The title names the person or record. The button repeats the action, never "OK" |
 | `Menu` | Everything you can do to one row | One `…` button per row. Removing actions come last, in red |
@@ -33,7 +33,7 @@
 | `saveFile`, `putFile` | Downloads and uploads, in `lib/files.ts` | A download must not leave the page. An upload must show its progress |
 | `CheckGroup` | One or more people from a short list | Real checkboxes, one per row |
 | `Due` | A day something is due | Icon and words: "Overdue 2 days", "Due today". |
-| `notify` | Result of an action | Success leaves by itself. Errors stay until closed. `undoable` adds Undo to a routine change instead of asking first |
+| `notify` | Result of an action | Success leaves by itself. Errors stay until closed. `undoable` adds Undo to a routine change instead of asking first. Notes sit beside the sidebar, clear of a panel's buttons, and Undo works while a panel is open |
 
 ## Forms
 

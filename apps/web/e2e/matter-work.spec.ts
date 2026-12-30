@@ -92,7 +92,11 @@ test('a lawyer adds a case together with its first hearing, then records how it 
   await expect(row).toContainText('How did it go?');
   await expect(page.getByRole('region', { name: 'Cases' }).getByText(courtCase)).toBeVisible();
   await row.getByRole('button', { name: title }).click();
-  await page.getByRole('dialog').getByLabel('Status').selectOption('completed');
+  const status = page.getByRole('dialog').getByLabel('Status');
+  await status.selectOption('cancelled');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(status).toHaveValue('scheduled');
+  await status.selectOption('completed');
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
   await expect(row).toHaveCount(0);
   await page.getByRole('button', { name: /^Past/u }).click();
@@ -131,6 +135,12 @@ test('a lawyer uploads documents, adds a new version and downloads both', async 
   await page.getByRole('dialog').getByRole('button', { name: 'Add version' }).click();
   await expect(panel.getByText('Version 2, the newest')).toBeVisible();
   await expectAccessible(page);
+  await panel.getByRole('button', { name: 'Edit details' }).click();
+  await page.getByLabel('Tags').fill('land, 2019, certified');
+  await page.getByRole('button', { name: 'Save details' }).click();
+  await panel.getByRole('button', { name: 'Edit details' }).click();
+  await expect(page.getByLabel('Tags')).toHaveValue('land, 2019, certified');
+  await page.getByRole('button', { name: 'Cancel' }).click();
   for (const [version, text] of [[2, 'second'], [1, 'first']] as const) {
     const [download] = await Promise.all([page.waitForEvent('download'), panel.getByRole('button', { name: `Download version ${version}` }).click()]);
     expect(download.suggestedFilename()).toBe(`${name} (version ${version}).pdf`);
@@ -171,6 +181,46 @@ test('a note keeps its text on another tab, and a note on a task shows in both p
   await tabs.getByRole('link', { name: 'Notes' }).click();
   await page.getByRole('link', { name: task }).click();
   await expect(page.getByRole('dialog').getByRole('heading', { name: task })).toBeVisible();
+});
+
+test('an upload that ends on another tab does not pull the reader back', async ({ page }) => {
+  const name = unique('Slow scan');
+  await signIn(page, 'lawyer.shared@lexora.test', SEED);
+  await page.goto('/firms');
+  await openMatter(page, 'Savar land partition', 'notes');
+  await page.getByRole('navigation', { name: 'Matter' }).getByRole('link', { name: 'Documents' }).click();
+  await page.getByRole('button', { name: 'Upload' }).click();
+  await page.getByLabel('Choose files').setInputFiles({ name: `${name}.txt`, mimeType: 'text/plain', buffer: Buffer.from('slow') });
+  await page.getByLabel('Category').selectOption('other');
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/uploads/**', async (route) => { if (route.request().method() === 'PUT') await held; await route.fallback(); });
+  await page.getByRole('dialog').getByRole('button', { name: 'Upload' }).click();
+  await expect(page.getByRole('progressbar')).toBeVisible();
+  await page.goBack();
+  await expect(page.getByLabel('Write a note')).toBeVisible();
+  release();
+  await expect(page.getByText('Document added')).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(new URL(page.url()).pathname).toMatch(/\/notes$/u);
+});
+
+test('a note saved before the list has loaded is shown', async ({ page }) => {
+  const text = unique('Written early');
+  await signIn(page, 'lawyer.shared@lexora.test', SEED);
+  await page.goto('/firms');
+  const url = await openMatter(page, 'Demurrage claim against Karnaphuli Traders', 'tasks');
+  let first = true;
+  await page.route('**/notes', async (route) => {
+    if (route.request().method() !== 'GET' || !first) return route.fallback();
+    first = false; // The first list never arrives.
+  });
+  await page.goto(url);
+  await page.getByRole('list', { name: 'Tasks' }).getByRole('button', { name: 'Draft the reply to the written statement' }).click();
+  const panel = page.getByRole('dialog');
+  await panel.getByLabel('Write a note').fill(text);
+  await panel.getByRole('button', { name: 'Save note' }).click();
+  await expect(panel.getByRole('list', { name: 'Notes' }).getByText(text)).toBeVisible();
 });
 
 test('a lawyer who is not on the Matter is kept out of every part of it', async ({ browser }) => {

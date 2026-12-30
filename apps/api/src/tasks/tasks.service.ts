@@ -31,8 +31,8 @@ export interface TaskView {
   checklist: Array<{ id: string; text: string; done: boolean }>;
 }
 
-function toView({ dueAt, assignee, creator, ...task }: Prisma.TaskGetPayload<{ select: typeof taskSelect }>): TaskView {
-  return { ...task, dueOn: dhakaDate(dueAt), assignee: toPerson(assignee), creator: toPerson(creator) };
+function toView({ dueAt, completedAt, assignee, creator, ...task }: Prisma.TaskGetPayload<{ select: typeof taskSelect }>): TaskView {
+  return { ...task, completedAt: task.status === 'done' ? completedAt : null, dueOn: dhakaDate(dueAt), assignee: toPerson(assignee), creator: toPerson(creator) };
 }
 
 @Injectable()
@@ -74,10 +74,12 @@ export class TasksService {
     });
   }
 
-  async setStatus(access: MatterRequestAccess, taskId: string, status: TaskStatus, now = new Date()): Promise<TaskView> {
+  async setStatus(access: MatterRequestAccess, taskId: string, { status, undo }: { status: TaskStatus; undo: boolean }, now = new Date()): Promise<TaskView> {
     return this.change(access, taskId, async (tx, task) => {
       if (task.status === status) return;
-      await tx.task.update({ where: { id: task.id }, data: { status, completedAt: status === 'done' ? now : null } });
+      // A reopened task keeps its old time in the table, for an undo. It counts only while the task is done.
+      const completedAt = status === 'done' && !(undo && task.completedAt) ? now : undefined;
+      await tx.task.update({ where: { id: task.id }, data: { status, completedAt } });
     });
   }
 
@@ -102,14 +104,14 @@ export class TasksService {
   private async change(
     access: MatterRequestAccess,
     taskId: string,
-    apply: (tx: Prisma.TransactionClient, task: { id: string; status: TaskStatus; assigneeId: string }) => Promise<void>,
+    apply: (tx: Prisma.TransactionClient, task: { id: string; status: TaskStatus; assigneeId: string; completedAt: Date | null }) => Promise<void>,
   ): Promise<TaskView> {
     const id = recordId(taskId, 'Task', access.requestId);
     const { actor: { organizationId }, matter: { matterId } } = access;
     return this.prisma.$transaction(async (tx) => {
       await holdOpenMatter(tx, access);
       await tx.$queryRaw`SELECT id FROM task WHERE id = ${id}::uuid AND organization_id = ${organizationId}::uuid FOR UPDATE`;
-      const task = await tx.task.findFirst({ where: { id, matterId, organizationId }, select: { id: true, status: true, assigneeId: true } });
+      const task = await tx.task.findFirst({ where: { id, matterId, organizationId }, select: { id: true, status: true, assigneeId: true, completedAt: true } });
       if (!task) return missing('Task', access.requestId);
       await apply(tx, task);
       await auditWork(tx, access, 'task.updated', 'task', id);

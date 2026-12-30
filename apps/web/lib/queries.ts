@@ -84,6 +84,8 @@ export function useSaveInList<T extends { id: string }>(key: readonly string[], 
   const cache = useQueryClient();
   return async (saved: T) => {
     await cache.cancelQueries({ queryKey: key });
+    // Without a list yet, load it again, now with the new record in it.
+    if (!cache.getQueryData(key)) return cache.invalidateQueries({ queryKey: key });
     cache.setQueryData<T[]>(key, (now) => now && [...now.filter((row) => row.id !== saved.id), saved].sort(order));
   };
 }
