@@ -23,7 +23,16 @@ export type AuditAction =
   | 'intake.accepted'
   | 'intake.rejected'
   | 'matter.created'
-  | 'matter.lawyer_assigned';
+  | 'matter.lawyer_assigned'
+  | 'task.created'
+  | 'task.updated'
+  | 'case.created'
+  | 'case.updated'
+  | 'event.created'
+  | 'event.updated'
+  | 'document.uploaded'
+  | 'document.version_added'
+  | 'document.updated';
 
 /** Call within the same transaction as the associated business change. */
 export async function appendAudit(

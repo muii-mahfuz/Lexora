@@ -22,7 +22,7 @@ export interface MatterRow {
 
 export interface MatterDetail extends MatterRow {
   client: MatterRow['client'] & { status: 'prospective' | 'active' };
-  members: Array<{ membershipId: string; membership: { role: string; identity: { fullName: string } | null } }>;
+  members: Array<{ membershipId: string; membership: { role: string; state: string; identity: { fullName: string } | null } }>;
   parties: Array<{ id: string; name: string; kind: 'client' | 'opposing' | 'related' }>;
 }
 

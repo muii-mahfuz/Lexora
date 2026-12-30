@@ -40,8 +40,9 @@ export function Providers({ children }: { children: ReactNode }) {
       <MotionConfig reducedMotion="user" transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}>
         <Tooltip.Provider delayDuration={300}>
           {children}
-          <Toaster theme={theme} position="bottom-right" closeButton toastOptions={{
-            classNames: { toast: '!rounded-lg !border-line !bg-raised !text-ink !font-sans !text-sm !shadow-lift', description: '!text-muted', success: '[&_[data-icon]]:!text-primary', error: '[&_[data-icon]]:!text-red', closeButton: '!border-line !bg-raised !text-muted' },
+          {/* Beside the sidebar, where it covers neither the account menu nor the buttons of a panel. */}
+          <Toaster theme={theme} position="bottom-left" offset={{ left: 264, bottom: 24 }} closeButton toastOptions={{
+            classNames: { toast: 'pointer-events-auto !rounded-lg !border-line !bg-raised !text-ink !font-sans !text-sm !shadow-lift', description: '!text-muted', success: '[&_[data-icon]]:!text-primary', error: '[&_[data-icon]]:!text-red', closeButton: '!size-6 max-md:!size-8 !border-line !bg-raised !text-muted', actionButton: '!h-8 max-md:!h-11 !rounded-md !bg-tint !px-3 !text-sm !font-[600] !text-primary' },
           }} />
         </Tooltip.Provider>
       </MotionConfig>

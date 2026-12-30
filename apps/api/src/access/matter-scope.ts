@@ -1,6 +1,9 @@
 import type { MatterState, Prisma } from '@prisma/client';
 
+import { appendAudit, type AuditAction } from '../common/audit/audit-writer';
+import { conflict } from '../common/problem';
 import type { Actor } from './access-policy';
+import { MATTER_CLOSED, type MatterRequestAccess } from './access-guard';
 import { hasDefaultPermission } from './permissions';
 
 /** The Matters this person may see. Start every list, count and search of Matter content from it. */
@@ -24,4 +27,26 @@ export async function holdMatterState(tx: Prisma.TransactionClient, organization
   const rows = await tx.$queryRaw<Array<{ state: MatterState }>>`
     SELECT state::text AS state FROM matter WHERE id = ${matterId}::uuid AND organization_id = ${organizationId}::uuid FOR SHARE`;
   return rows[0]?.state ?? null;
+}
+
+/** Starts every write inside a Matter. Refuses it when the Matter closed after the guard looked. */
+export async function holdOpenMatter(tx: Prisma.TransactionClient, { actor, matter, requestId }: MatterRequestAccess): Promise<void> {
+  if (await holdMatterState(tx, actor.organizationId, matter.matterId) === 'closed') conflict(MATTER_CLOSED.code, MATTER_CLOSED.message, requestId);
+}
+
+/** Which of these people are Active members of the Matter's team. */
+export async function teamAmong(tx: Prisma.TransactionClient, organizationId: string, matterId: string, membershipIds: string[]): Promise<Set<string>> {
+  const rows = await tx.membership.findMany({
+    where: {
+      id: { in: membershipIds }, organizationId, state: 'active',
+      OR: [{ matterMemberships: { some: { matterId, removedAt: null } } }, { mattersResponsible: { some: { id: matterId } } }],
+    },
+    select: { id: true },
+  });
+  return new Set(rows.map((row) => row.id));
+}
+
+/** Records who changed what inside a Matter. Call it in the write's own transaction. */
+export function auditWork(tx: Prisma.TransactionClient, { actor, requestId }: MatterRequestAccess, action: AuditAction, targetType: string, targetId: string): Promise<void> {
+  return appendAudit(tx, { organizationId: actor.organizationId, actorId: actor.identityId, action, targetType, targetId, requestId });
 }

@@ -31,10 +31,10 @@ Bottle green and marigold are the brand colours. In the app, marigold, amber and
 
 | Tone | Looks like | States |
 |---|---|---|
-| Plain | Grey outline | Active, Prospective, Invited, Closed, Withdrawn, Revoked, Deactivated |
+| Plain | Grey outline | Active, Prospective, Invited, Closed, Withdrawn, Revoked, Deactivated, To do, In progress, Cancelled, Scheduled |
 | Attention | Amber | New, Checking conflicts, Awaiting decision, Potential conflict, On hold, Expired |
-| Done | Green | Clear, Accepted, Open |
-| Stopped | Red | Rejected, Suspended |
+| Done | Green | Clear, Accepted, Open, Done, Completed |
+| Stopped | Red | Rejected, Suspended, Missed |
 
 For an intake request, `Stage` shows the four steps in miniature beside the words. Normal states stay quiet so that the one needing someone stands out in a long list. A status always has text.
 

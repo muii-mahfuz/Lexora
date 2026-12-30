@@ -15,16 +15,23 @@ function focusFirstField(event: Event) {
   field.focus();
 }
 
+/** Undo in a note works while a panel is open, and pressing it does not close the panel. */
+function keepOpenForNotes(event: { target: EventTarget | null; detail: { originalEvent: Event }; preventDefault: () => void }) {
+  if ((event.detail.originalEvent.target as Element | null)?.closest('[data-sonner-toaster]')) event.preventDefault();
+}
+
 const scrim = 'fixed inset-0 z-40 bg-overlay data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in';
 
 /** A panel from the right for reading a record or a short form. Full width on phones. */
-export function Panel({ open, onOpenChange, title, description, children, footer }: {
+export function Panel({ open, onOpenChange, title, description, children, footer, reading = false }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: ReactNode;
   description?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
+  /** For a record with fields that save at once. Focus starts on Close, so an arrow key cannot change one by accident. */
+  reading?: boolean;
 }) {
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
@@ -32,7 +39,8 @@ export function Panel({ open, onOpenChange, title, description, children, footer
         <RadixDialog.Overlay className={scrim} />
         <RadixDialog.Content
           aria-describedby={undefined}
-          onOpenAutoFocus={focusFirstField}
+          onInteractOutside={keepOpenForNotes}
+          onOpenAutoFocus={reading ? undefined : focusFirstField}
           className="fixed inset-y-0 right-0 z-40 flex w-full max-w-[520px] flex-col bg-raised shadow-lift outline-none data-[state=closed]:animate-panel-out data-[state=open]:animate-panel-in"
         >
           <header className="flex items-start justify-between gap-4 border-b px-6 py-5 max-md:px-4">
@@ -61,7 +69,7 @@ export function Dialog({ open, onOpenChange, title, description, children }: {
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
         <RadixDialog.Overlay className={cn(scrim, 'grid place-items-center overflow-y-auto p-4')}>
-          <RadixDialog.Content aria-describedby={undefined} onOpenAutoFocus={focusFirstField} className="relative w-full max-w-[480px] rounded-lg bg-raised p-6 shadow-lift outline-none data-[state=closed]:animate-pop-out data-[state=open]:animate-pop-in">
+          <RadixDialog.Content aria-describedby={undefined} onInteractOutside={keepOpenForNotes} onOpenAutoFocus={focusFirstField} className="relative w-full max-w-[480px] rounded-lg bg-raised p-6 shadow-lift outline-none data-[state=closed]:animate-pop-out data-[state=open]:animate-pop-in">
             <RadixDialog.Title className="type-title pr-10 text-lg">{title}</RadixDialog.Title>
             {description && <p className="mt-1 text-sm text-muted">{description}</p>}
             <RadixDialog.Close asChild><Button variant="ghost" size="icon" className="absolute top-4 right-4" aria-label="Close"><X /></Button></RadixDialog.Close>

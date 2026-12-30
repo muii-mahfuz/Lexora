@@ -1,4 +1,4 @@
-import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { CopyObjectCommand, DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
@@ -97,5 +97,23 @@ export class StorageService {
       if (error instanceof Error && error.name === 'NotFound') return null;
       throw error;
     }
+  }
+
+  async copy(from: string, to: string): Promise<void> {
+    const { client, bucket } = this.storage;
+    await client.send(new CopyObjectCommand({ Bucket: bucket, CopySource: `${bucket}/${from}`, Key: to }));
+  }
+
+  /** The bytes from `start` up to, not including, `end`. */
+  async read(key: string, start: number, end: number): Promise<Buffer> {
+    const { client, bucket } = this.storage;
+    const { Body } = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key, Range: `bytes=${start}-${end - 1}` }));
+    return Buffer.from(await Body!.transformToByteArray());
+  }
+
+  /** Only for files that no document version points at. Versions are never removed. */
+  async discard(key: string): Promise<void> {
+    const { client, bucket } = this.storage;
+    await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
   }
 }

@@ -14,9 +14,13 @@ Needs Node 22, pnpm and Docker. The local browser uses Next's HTTPS development 
 
 ### After pulling an update
 
+Stop `pnpm dev` first (Ctrl+C), then run:
+
     docker compose up -d
     pnpm install
     pnpm db:migrate
+    pnpm db:seed:demo         # optional: adds the newest demo records and keeps yours
+    pnpm dev
 
 If `docker compose` says a setting is missing, copy that line from `.env.example` into your `.env`. The file storage settings all start with `S3_`.
 
@@ -28,9 +32,20 @@ Seeded demo accounts use `LexoraDevPass1!` unless `SEED_DEV_PASSWORD` is set in 
 
     pnpm db:seed:demo
 
-It adds staff, invitations, clients, intake requests at every stage and Matters to both firms, with audit entries. It is safe to repeat, works while `pnpm dev` is running, and refuses to run in production. The On hold and Closed Matters come only from this data, because no screen changes a Matter's state yet.
+It adds staff, invitations, clients, intake requests at every stage and Matters to both firms, with audit entries. It then fills the Matters with tasks, court dates, documents and notes. The documents need file storage, so `docker compose up -d` must be running. It is safe to repeat, and refuses to run in production. The On hold and Closed Matters come only from this data, because no screen changes a Matter's state yet.
 
 Web: https://localhost:3000. API health: http://localhost:4000/api/v1/health. Browser API calls use the Next same-origin proxy at `/api/v1`.
+
+### Try the work inside a Matter
+
+All these accounts use the same demo password. Start at https://localhost:3000.
+
+1. Sign in as `sadia.rahman@lexora.test`, choose **Matters**, then **Demurrage claim against Karnaphuli Traders**.
+2. **Tasks:** choose **Add task**. Tick the round box to finish one, then **Undo**.
+3. **Court dates:** choose **Add case**, then **Add date** and **Hearing**.
+4. **Documents:** choose **Upload** and pick a PDF. Open it from the list, add a new version and download both.
+5. **Notes:** write a note. Look at another tab before you save it: your text is still there.
+6. Copy the address of the page. Sign out, sign in as `imtiaz.khan@lexora.test`, and open that address. This lawyer is not on the Matter, so the page says **You do not have access**.
 
 ### File storage
 
@@ -42,7 +57,7 @@ The browser uploads and downloads files straight from `S3_ENDPOINT` through link
 
 ### Operator commands
 
-The operator commands below work while `pnpm dev` is running, in a second terminal. They need `pnpm db:seed` to have run once. On Windows, stop `pnpm dev` before running `pnpm db:seed`, `pnpm build` or `pnpm typecheck`, because the running API locks the Prisma engine file they replace.
+The operator commands below work while `pnpm dev` is running, in a second terminal. They need `pnpm db:seed` to have run once. On Windows, stop `pnpm dev` before running `pnpm db:migrate`, `pnpm db:seed`, `pnpm build` or `pnpm typecheck`, because the running API locks the Prisma engine file they replace.
 
 To set up a new firm, run:
 

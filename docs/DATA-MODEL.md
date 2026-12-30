@@ -45,7 +45,7 @@ Logical model for release 1. AI-phase tables are left for Phase 6.
 | case | matter_id, creator_id, title, court, case_number, status | |
 | event | matter_id, case_id?, creator_id, kind (hearing, meeting, deadline), title, starts_at, status | hearing requires case_id; the case is in the same Matter |
 | event_responsible | event_id, membership_id, removed_at? | one or more per event |
-| task | matter_id, title, assignee_id, creator_id, due_at, status, priority, completed_at? | |
+| task | matter_id, title, assignee_id, creator_id, due_at, status, priority, completed_at? | completed_at counts only while the status is done; a reopened task keeps the old time for an undo |
 | checklist_item | matter_id, task_id?, position, text, done | the task is in the same Matter |
 | comment | matter_id, task_id?, author_id, body | Internal note; never client-visible; immutable; the task is in the same Matter |
 | comment_mention | comment_id, membership_id | who a note mentions; immutable |
