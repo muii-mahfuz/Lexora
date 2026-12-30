@@ -1,6 +1,7 @@
 'use client';
 
 import { X } from 'lucide-react';
+import Link from 'next/link';
 import { AlertDialog, Dialog as RadixDialog, DropdownMenu, Tooltip as RadixTooltip } from 'radix-ui';
 import type { ReactNode } from 'react';
 
@@ -133,15 +134,22 @@ export function Menu({ trigger, children, align = 'end' }: { trigger: ReactNode;
   );
 }
 
+const menuItem = 'flex min-h-9 items-center gap-2.5 rounded-md px-2.5 text-sm outline-none transition-colors duration-75 max-md:min-h-11 data-disabled:opacity-45 [&_svg]:size-4 [&_svg]:text-muted';
+
 export function MenuItem({ onSelect, danger, disabled, children }: { onSelect: () => void; danger?: boolean; disabled?: boolean; children: ReactNode }) {
   return (
     <DropdownMenu.Item disabled={disabled} onSelect={onSelect} className={cn(
-      'flex min-h-9 items-center gap-2.5 rounded-md px-2.5 text-sm outline-none transition-colors duration-75 max-md:min-h-11 data-disabled:opacity-45 [&_svg]:size-4 [&_svg]:text-muted',
+      menuItem,
       danger ? 'text-red data-highlighted:bg-red-tint [&_svg]:text-red' : 'data-highlighted:bg-tint',
     )}>
       {children}
     </DropdownMenu.Item>
   );
+}
+
+/** A menu item that goes to a page, so it can also be opened in a new tab. */
+export function MenuLink({ href, current, children }: { href: string; current?: boolean; children: ReactNode }) {
+  return <DropdownMenu.Item asChild><Link href={href} aria-current={current ? 'page' : undefined} className={cn(menuItem, 'data-highlighted:bg-tint', current && 'font-[640] text-primary [&_svg]:text-primary')}>{children}</Link></DropdownMenu.Item>;
 }
 
 export function MenuNote({ children }: { children: ReactNode }) {
