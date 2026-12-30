@@ -1,19 +1,19 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Briefcase, Building2, Check, ChevronsUpDown, Inbox, LayoutDashboard, LogOut, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun, Users } from 'lucide-react';
+import { Briefcase, Building2, CalendarDays, Check, ChevronsUpDown, Ellipsis, Inbox, LayoutDashboard, ListChecks, LogOut, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun, Users } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { LoadError, Skeleton } from '../../components/shared/page';
-import { Menu, MenuItem, MenuLine, MenuNote, Tooltip } from '../../components/ui/overlay';
+import { Menu, MenuItem, MenuLine, MenuLink, MenuNote, Tooltip } from '../../components/ui/overlay';
 import { getCurrentUser, logout, type SafeAuthContext } from '../../lib/auth-api';
 import { cn } from '../../lib/cn';
 import { clearDrafts } from '../../lib/drafts';
 import { FirmProvider, type FirmValue } from '../../lib/firm-context';
 import { initials, sentence } from '../../lib/format';
-import { firmPath, firmSections, isCurrentSection, type Section, type SectionKey } from '../../lib/navigation';
+import { firmPath, firmSections, isCurrentSection, phoneSections, type Section, type SectionKey } from '../../lib/navigation';
 import { notify } from '../../lib/notify';
 import { useIntakes, useInvitations } from '../../lib/queries';
 import { useTheme } from '../../lib/theme';
@@ -23,7 +23,7 @@ import { BrandMark, Wordmark } from './brand';
 import { CommandPalette } from './command-palette';
 import { NotificationBell, NotificationNews, NotificationPanel } from './notifications';
 
-const icons: Record<SectionKey, typeof Inbox> = { overview: LayoutDashboard, intake: Inbox, matters: Briefcase, clients: Building2, people: Users };
+const icons: Record<SectionKey, typeof Inbox> = { overview: LayoutDashboard, intake: Inbox, matters: Briefcase, tasks: ListChecks, calendar: CalendarDays, clients: Building2, people: Users };
 const SIDEBAR_KEY = 'lexora-sidebar';
 
 interface ShellProps { sections: Section[]; value: FirmValue; context: SafeAuthContext; signOut: () => void; onSearch: () => void; onNews: () => void }
@@ -144,27 +144,50 @@ function PhoneTopBar({ value, context, signOut, onSearch, onNews }: ShellProps) 
   );
 }
 
+const phoneTab = (current: boolean) => cn('relative grid h-16 content-center justify-items-center gap-1 text-xs focus-visible:-outline-offset-2', current ? 'font-[640] text-primary' : 'text-muted');
+const PhoneMark = () => <span aria-hidden="true" className="absolute inset-x-4 top-0 h-0.5 bg-primary" />;
+
 function PhoneTabs({ sections, value }: Pick<ShellProps, 'sections' | 'value'>) {
   const pathname = usePathname();
   const counts = useWaitingCounts(value);
   if (sections.length < 2) return null;
+  const { shown, more } = phoneSections(sections);
+  const inMore = more.find((section) => isCurrentSection(section, pathname));
+  const waitingInMore = more.reduce((sum, section) => sum + (counts[section.key] ?? 0), 0);
   return (
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t bg-sheet pb-[env(safe-area-inset-bottom)] md:hidden">
       <ul className="flex">
-        {sections.map((section) => {
+        {shown.map((section) => {
           const Icon = icons[section.key];
           const current = isCurrentSection(section, pathname);
           const count = counts[section.key];
           return (
             <li key={section.key} className="min-w-0 flex-1">
-              <Link href={section.href} aria-current={current ? 'page' : undefined} className={cn('relative grid h-16 content-center justify-items-center gap-1 text-xs focus-visible:-outline-offset-2', current ? 'font-[640] text-primary' : 'text-muted')}>
-                {current && <span aria-hidden="true" className="absolute inset-x-4 top-0 h-0.5 bg-primary" />}
+              <Link href={section.href} aria-current={current ? 'page' : undefined} className={phoneTab(current)}>
+                {current && <PhoneMark />}
                 <Icon className="size-5" aria-hidden="true" /><span>{section.label}</span>
                 {!!count && <Badge count={count} className="absolute top-1.5 left-1/2 ml-1.5" />}
               </Link>
             </li>
           );
         })}
+        {more.length > 0 && (
+          <li className="min-w-0 flex-1">
+            <Menu trigger={(
+              <button type="button" aria-label={inMore ? `More, now in ${inMore.label}` : 'More'} className={cn(phoneTab(Boolean(inMore)), 'w-full')}>
+                {inMore && <PhoneMark />}
+                <Ellipsis className="size-5" aria-hidden="true" /><span>More</span>
+                {waitingInMore > 0 && <Badge count={waitingInMore} className="absolute top-1.5 left-1/2 ml-1.5" />}
+              </button>
+            )}>
+              {more.map((section) => {
+                const Icon = icons[section.key];
+                const count = counts[section.key];
+                return <MenuLink key={section.key} href={section.href} current={section === inMore}><Icon aria-hidden="true" /><span className="flex-1">{section.label}</span>{!!count && <Badge count={count} />}</MenuLink>;
+              })}
+            </Menu>
+          </li>
+        )}
       </ul>
     </nav>
   );

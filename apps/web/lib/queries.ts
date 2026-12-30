@@ -8,6 +8,7 @@ import { createCourtDatesApi } from './api/court-dates-api';
 import { createDocumentsApi } from './api/documents-api';
 import { createNotesApi } from './api/notes-api';
 import { createTasksApi } from './api/tasks-api';
+import { listFirmDates, listFirmTasks } from './api/firm-work-api';
 import { getTimeline } from './api/timeline-api';
 import { listInvitations, listMembers } from './api/people-api';
 import { useFirm } from './firm-context';
@@ -28,6 +29,9 @@ export const keys = {
   timeline: (orgId: string, matterId: string) => [orgId, 'matters', matterId, 'timeline'] as const,
   notePeople: (orgId: string, matterId: string) => [orgId, 'matters', matterId, 'note-people'] as const,
   notifications: (orgId: string) => [orgId, 'notifications'] as const,
+  allTasks: (orgId: string) => [orgId, 'tasks'] as const,
+  allDates: (orgId: string) => [orgId, 'events'] as const,
+  dates: (orgId: string, from: string, to: string) => [orgId, 'events', from, to] as const,
   members: (orgId: string) => [orgId, 'members'] as const,
   invitations: (orgId: string) => [orgId, 'invitations'] as const,
 };
@@ -82,6 +86,16 @@ export function useDocuments(matterId: string) {
 export function useNotes(matterId: string) {
   const { orgId } = useFirm();
   return useQuery({ queryKey: keys.notes(orgId, matterId), queryFn: () => createNotesApi(orgId, matterId).list(), enabled: Boolean(matterId) });
+}
+/** Open tasks in every Matter this person can open. */
+export function useFirmTasks() {
+  const { orgId, can } = useFirm();
+  return useQuery({ queryKey: keys.allTasks(orgId), queryFn: () => listFirmTasks(orgId), enabled: can('matter.view') });
+}
+/** Court dates in every Matter this person can open, from one day to another. The old days stay on screen while new ones load. */
+export function useFirmDates(from: string, to: string) {
+  const { orgId, can } = useFirm();
+  return useQuery({ queryKey: keys.dates(orgId, from, to), queryFn: () => listFirmDates(orgId, from, to), enabled: can('matter.view'), placeholderData: (before, query) => query?.queryKey[0] === orgId ? before : undefined });
 }
 /** Always fetched again, because every change in the Matter adds to it. */
 export function useTimeline(matterId: string) {
