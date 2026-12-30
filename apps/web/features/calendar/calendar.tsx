@@ -50,7 +50,7 @@ export function Calendar() {
         : !dates.data ? <LoadingRows label="Loading the calendar" /> : (
           <ListSheet
             filters={<Tabs<View> label="Filter by kind" value={view} onChange={(next) => setParams({ kind: next === 'all' ? null : next })} items={views} />}
-            search={<Button variant="ghost" aria-pressed={mine} className={cn('max-md:self-start', mine && 'bg-tint text-primary')} onClick={() => setParams({ mine: mine ? null : '1' })}>{mine && <Check />}Only mine</Button>}>
+            search={<Button variant="secondary" aria-pressed={mine} className={mine ? 'border-primary bg-tint text-primary' : undefined} onClick={() => setParams({ mine: mine ? null : '1' })}>{mine && <Check />}Only mine</Button>}>
             <div className={cn('transition-opacity duration-120', dates.isPlaceholderData && 'opacity-50')} aria-busy={dates.isPlaceholderData || undefined}>
               {rows.length === 0 ? <NoRows title={filtered ? 'Nothing matches in these 30 days' : 'Nothing is planned in these 30 days'} action={filtered ? <Button variant="secondary" onClick={() => setParams({ kind: null, mine: null })}>Show every date</Button> : <Button variant="secondary" onClick={() => go(addDays(from, SPAN))}>Look at the next 30 days</Button>} />
                 : byDay(rows, (date) => dhakaParts(date.startsAt).date).map(([day, onDay]) => <DaySection key={day} day={day}>{onDay.map((date) => <DateRow key={date.id} date={date} />)}</DaySection>)}

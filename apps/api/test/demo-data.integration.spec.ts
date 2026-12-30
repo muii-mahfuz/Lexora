@@ -2,7 +2,7 @@ import type { ConflictMatch } from '../src/clients-intake/conflict-matcher';
 import { ClientsIntakeService } from '../src/clients-intake/clients-intake.service';
 import { PrismaService } from '../src/common/prisma/prisma.service';
 import { MattersService } from '../src/matters/matters.service';
-import { loadDemoData } from '../scripts/demo-data';
+import { demoId, loadDemoData } from '../scripts/demo-data';
 import { loadDemoLinks } from '../scripts/demo-links';
 import { loadDemoWork } from '../scripts/demo-work';
 
@@ -94,11 +94,16 @@ describeWithDb('Demo data', () => {
       if (!(await loadDemoLinks(tx, store)).loaded) throw undo; // This database already has them.
       expect((await loadDemoLinks(tx, store)).loaded).toBe(false);
 
-      const matter = await tx.matter.findFirstOrThrow({ where: { organizationId: FIRM_A, title: { startsWith: 'Demurrage' } }, include: { documents: { include: { access: true } }, comments: { include: { mentions: true } } } });
+      // Only the records of this step, because this database may hold others.
+      const ours = { gte: demoId('3', 'document', 251), lte: demoId('3', 'document', 299) };
+      const matter = await tx.matter.findFirstOrThrow({
+        where: { id: demoId('3', 'matter', 2) },
+        include: { documents: { where: { id: ours }, include: { access: true } }, comments: { where: { id: demoId('3', 'note', 251) }, include: { mentions: true } } },
+      });
       expect(matter.documents.filter((row) => row.restricted)).toMatchObject([{ name: 'Settlement limits', creatorId: matter.responsibleLawyerId, access: [] }]);
       expect(matter.documents.filter((row) => row.archivedAt)).toHaveLength(1);
       expect(matter.comments.flatMap((row) => row.mentions)).toMatchObject([{ membershipId: matter.responsibleLawyerId }]);
-      const news = await tx.notification.findMany({ where: { matterId: matter.id, readAt: null }, orderBy: { createdAt: 'asc' } });
+      const news = await tx.notification.findMany({ where: { targetId: { in: [demoId('3', 'note', 251), demoId('3', 'task', 201)] }, matterId: matter.id }, orderBy: { createdAt: 'asc' } });
       expect(news.map((row) => row.type)).toEqual(['task_assigned', 'mentioned']);
       throw undo;
     }, { timeout: 60_000 })).rejects.toBe(undo);

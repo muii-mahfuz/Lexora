@@ -3,6 +3,7 @@ import { CircleAlert } from 'lucide-react';
 
 import { Status } from '../../components/shared/status';
 import type { FirmDate } from '../../lib/api/firm-work-api';
+import { cn } from '../../lib/cn';
 import { formatClock, formatMoment } from '../../lib/due';
 import { useFirm } from '../../lib/firm-context';
 import { sentence } from '../../lib/format';
@@ -15,7 +16,7 @@ export function DateRow({ date, full = false }: { date: FirmDate; full?: boolean
   const Icon = kindIcons[date.kind];
   const waiting = date.status === 'scheduled' && new Date(date.startsAt).getTime() < Date.now();
   return (
-    <li className="relative flex gap-x-4 gap-y-1 border-t px-5 py-3.5 transition-colors duration-120 hover:bg-sunken max-md:flex-wrap max-md:px-4">
+    <li className={cn('relative flex gap-x-4 gap-y-1 border-t py-3.5 transition-colors duration-120 hover:bg-sunken max-md:flex-wrap max-md:px-4', full ? 'px-6' : 'px-5')}>
       {!full && <time dateTime={date.startsAt} className="w-20 shrink-0 font-[560] tabular-nums max-md:w-auto">{formatClock(date.startsAt)}</time>}
       <div className="min-w-0 flex-1 max-md:basis-full">
         <Link href={firmPath(orgId, `/matters/${date.matter.id}/court-dates?date=${date.id}`)} className="rounded-sm font-[560] break-words outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary">{date.title}</Link>
