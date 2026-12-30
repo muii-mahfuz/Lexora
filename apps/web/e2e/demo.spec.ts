@@ -86,7 +86,7 @@ test('a firm is set up, takes a request, checks it and opens a Matter', async ({
 
   // 5. The assigned Lawyer sees it at once. Others are kept out.
   await lawyer.reload();
-  await expect(lawyer.getByRole('heading', { level: 1 })).toHaveText('You have 1 open Matter');
+  await expect(lawyer.getByRole('heading', { level: 1 })).toHaveText('Nothing is waiting for you');
   await lawyer.getByRole('link', { name: /Yarn payment recovery/u }).click();
   await expect(lawyer.getByText('Responsible lawyer')).toBeVisible();
   for (const outsider of [other, admin, intake]) {

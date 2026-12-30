@@ -15,7 +15,7 @@ import { FirmProvider, type FirmValue } from '../../lib/firm-context';
 import { initials, sentence } from '../../lib/format';
 import { firmPath, firmSections, isCurrentSection, phoneSections, type Section, type SectionKey } from '../../lib/navigation';
 import { notify } from '../../lib/notify';
-import { useIntakes, useInvitations } from '../../lib/queries';
+import { useFirmTasks, useIntakes, useInvitations, useNearDates } from '../../lib/queries';
 import { useTheme } from '../../lib/theme';
 import { useMedia } from '../../lib/use-media';
 import { waitingFor } from '../../lib/waiting';
@@ -30,9 +30,9 @@ interface ShellProps { sections: Section[]; value: FirmValue; context: SafeAuthC
 
 /** How many things in each section wait for this person. */
 function useWaitingCounts(value: FirmValue): Partial<Record<SectionKey, number>> {
-  const intakes = useIntakes(); const invitations = useInvitations();
+  const intakes = useIntakes(); const invitations = useInvitations(); const tasks = useFirmTasks(); const dates = useNearDates();
   const counts: Partial<Record<SectionKey, number>> = {};
-  for (const item of waitingFor({ intakes: intakes.data, invitations: invitations.data, can: value.can, membershipId: value.firm.membershipId })) counts[item.section] = (counts[item.section] ?? 0) + 1;
+  for (const item of waitingFor({ intakes: intakes.data, invitations: invitations.data, tasks: tasks.data, dates: dates.data, can: value.can, membershipId: value.firm.membershipId })) counts[item.section] = (counts[item.section] ?? 0) + 1;
   return counts;
 }
 
