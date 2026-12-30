@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
 import type { Actor } from '../access/access-policy';
+import { visibleMatters } from '../access/matter-scope';
 import { PrismaService } from '../common/prisma/prisma.service';
 
 @Injectable()
@@ -9,15 +10,7 @@ export class DashboardService {
 
   async getOverview(organizationId: string, actor: Actor) {
     const canSeeIntake = actor.role === 'managing_partner' || actor.role === 'intake_officer';
-    const matterScope = actor.role === 'managing_partner'
-      ? { organizationId }
-      : {
-          organizationId,
-          OR: [
-            { responsibleLawyerId: actor.membershipId },
-            { members: { some: { membershipId: actor.membershipId, removedAt: null } } },
-          ],
-        };
+    const matterScope = visibleMatters(actor);
 
     const matterCounts = Promise.all([
       this.prisma.matter.count({ where: { ...matterScope, state: 'open' } }),

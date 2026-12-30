@@ -1,8 +1,6 @@
 import { Module } from '@nestjs/common';
 
-import {
-  REQUEST_CONTEXT_RESOLVER,
-} from '../clients-intake/clients-intake.controller';
+import { REQUEST_CONTEXT_RESOLVER } from '../access/request-context';
 import { AuthController } from './auth.controller';
 import { AuthContextService } from './auth-context.service';
 import { AuthRequestContextResolver } from './auth-request-context.resolver';

@@ -1,7 +1,6 @@
-import { ConflictException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Role } from '@lexora/shared';
 
-import { checkAccess } from '../access/access-policy';
 import type { Actor } from '../access/access-policy';
 import { appendAudit } from '../common/audit/audit-writer';
 import { PrismaService } from '../common/prisma/prisma.service';
@@ -22,15 +21,7 @@ const validStaffRoles: readonly Role[] = ['organization_admin', 'managing_partne
 export class InvitationsService {
   constructor(private readonly prisma: PrismaService, private readonly passwords: PasswordService, private readonly delivery: LocalInvitationDelivery) {}
 
-  private authorize(actor: Actor | null, identityId: string | null, orgId: string, permission: 'invite.internal' | 'invitation.manage' | 'role.assign' | 'role.approve_privileged' | 'member.offboard', requestId: string): Actor {
-    const result = checkAccess(identityId, actor, orgId, permission);
-    if (result === 401) throw new UnauthorizedException({ code: 'UNAUTHENTICATED', message: 'Authentication required.', requestId });
-    if (result !== 'allow' || !actor) throw new ForbiddenException({ code: 'FORBIDDEN', message: 'You do not have permission for this action.', requestId });
-    return actor;
-  }
-
-  async create(orgId: string, actorValue: Actor | null, identityId: string | null, requestId: string, input: { email: string; role: Role }): Promise<unknown> {
-    const actor = this.authorize(actorValue, identityId, orgId, 'invite.internal', requestId);
+  async create(orgId: string, actor: Actor, requestId: string, input: { email: string; role: Role }): Promise<unknown> {
     const email = normalizeEmail(input.email);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(email) || !validStaffRoles.includes(input.role)) {
       throw new InvitationFlowError('VALIDATION_ERROR', 'Enter a valid email and staff role.', 400);
@@ -55,15 +46,14 @@ export class InvitationsService {
         tokenHash: token ? hashInvitationToken(token) : null, expiresAt: token ? new Date(now.getTime() + INVITATION_LIFETIME_MS) : null,
       } });
       if (privileged) await tx.roleApproval.create({ data: { organizationId: orgId, membershipId: membership.id, invitationId: invitation.id, role: input.role, requesterId: actor.membershipId, decision: 'requested' } });
-      await appendAudit(tx, { organizationId: orgId, actorId: identityId, action: 'invitation.created', targetType: 'invitation', targetId: invitation.id, requestId });
+      await appendAudit(tx, { organizationId: orgId, actorId: actor.identityId, action: 'invitation.created', targetType: 'invitation', targetId: invitation.id, requestId });
       return { invitation, token };
     });
     if (result.token) await this.send(orgId, email, result.token);
     return this.project(result.invitation);
   }
 
-  async list(orgId: string, actorValue: Actor | null, identityId: string | null, requestId: string): Promise<unknown[]> {
-    this.authorize(actorValue, identityId, orgId, 'invitation.manage', requestId);
+  async list(orgId: string, actor: Actor, requestId: string): Promise<unknown[]> {
     const rows = await this.prisma.invitation.findMany({
       where: { organizationId: orgId }, orderBy: { createdAt: 'desc' },
       select: { id: true, organizationId: true, emailNormalized: true, proposedRole: true, status: true, expiresAt: true, inviterId: true, ownerId: true, createdAt: true, membership: { select: { state: true, identity: { select: { fullName: true } } } }, roleApprovals: { orderBy: { createdAt: 'desc' }, take: 1, select: { decision: true, reason: true, requesterId: true, approverId: true } } },
@@ -73,7 +63,7 @@ export class InvitationsService {
       if (row.status !== 'sent' || !row.expiresAt || row.expiresAt.getTime() > now) continue;
       await this.prisma.$transaction(async (tx) => {
         const expired = await tx.invitation.updateMany({ where: { id: row.id, organizationId: orgId, status: 'sent', expiresAt: { lte: new Date(now) } }, data: { status: 'expired', tokenHash: null } });
-        if (expired.count === 1) await appendAudit(tx, { organizationId: orgId, actorId: identityId, action: 'invitation.expired', targetType: 'invitation', targetId: row.id, requestId });
+        if (expired.count === 1) await appendAudit(tx, { organizationId: orgId, actorId: actor.identityId, action: 'invitation.expired', targetType: 'invitation', targetId: row.id, requestId });
       });
     }
     return rows.map((row) => ({ id: row.id, email: row.emailNormalized, role: row.proposedRole, status: row.status === 'sent' && row.expiresAt && row.expiresAt.getTime() <= now ? 'expired' : row.status, expiresAt: row.expiresAt, inviterId: row.inviterId, ownerId: row.ownerId, memberState: row.membership.state, memberName: row.membership.identity?.fullName ?? null, approval: row.roleApprovals[0] ?? null }));
@@ -107,8 +97,7 @@ export class InvitationsService {
     return { id: row.id, email: row.emailNormalized, role: row.proposedRole, status: row.status, expiresAt: row.expiresAt };
   }
 
-  async revoke(orgId: string, invitationId: string, actorValue: Actor | null, identityId: string | null, requestId: string): Promise<void> {
-    const actor = this.authorize(actorValue, identityId, orgId, 'invitation.manage', requestId);
+  async revoke(orgId: string, invitationId: string, actor: Actor, requestId: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       const row = await tx.invitation.findFirst({ where: { id: invitationId, organizationId: orgId }, select: { id: true, status: true, inviterId: true, membershipId: true } });
       if (!row) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Invitation not found.', requestId });
@@ -116,12 +105,11 @@ export class InvitationsService {
       await tx.invitation.updateMany({ where: { id: invitationId, organizationId: orgId, status: { in: [...activeStates] } }, data: { status: 'revoked', tokenHash: null, expiresAt: null } });
       await tx.membership.updateMany({ where: { id: row.membershipId, organizationId: orgId, state: 'invited' }, data: { state: 'deactivated' } });
       await tx.roleApproval.updateMany({ where: { invitationId, organizationId: orgId, decision: 'requested' }, data: { decision: 'cancelled', decidedAt: new Date(), approverId: actor.membershipId } });
-      await appendAudit(tx, { organizationId: orgId, actorId: identityId, action: 'invitation.revoked', targetType: 'invitation', targetId: invitationId, requestId });
+      await appendAudit(tx, { organizationId: orgId, actorId: actor.identityId, action: 'invitation.revoked', targetType: 'invitation', targetId: invitationId, requestId });
     });
   }
 
-  async resend(orgId: string, invitationId: string, actorValue: Actor | null, identityId: string | null, requestId: string): Promise<unknown> {
-    this.authorize(actorValue, identityId, orgId, 'invitation.manage', requestId);
+  async resend(orgId: string, invitationId: string, actor: Actor, requestId: string): Promise<unknown> {
     const token = generateInvitationToken();
     const now = new Date();
     const result = await this.prisma.$transaction(async (tx) => {
@@ -130,27 +118,25 @@ export class InvitationsService {
       if ((row.proposedRole === 'organization_admin' || row.proposedRole === 'managing_partner') && row.roleApprovals[0]?.decision !== 'approved') throw new ConflictException({ code: 'APPROVAL_REQUIRED', message: 'A current second-person approval is required.', requestId });
       const updated = await tx.invitation.updateMany({ where: { id: invitationId, organizationId: orgId, status: { in: ['sent', 'expired'] } }, data: { status: 'sent', tokenHash: hashInvitationToken(token), expiresAt: new Date(now.getTime() + INVITATION_LIFETIME_MS) } });
       if (updated.count !== 1) throw new ConflictException({ code: 'INVITATION_CHANGED', message: 'Invitation changed; refresh and try again.', requestId });
-      await appendAudit(tx, { organizationId: orgId, actorId: identityId, action: 'invitation.resent', targetType: 'invitation', targetId: invitationId, requestId });
+      await appendAudit(tx, { organizationId: orgId, actorId: actor.identityId, action: 'invitation.resent', targetType: 'invitation', targetId: invitationId, requestId });
       return { email: row.emailNormalized, id: row.id, role: row.proposedRole, status: 'sent', expiresAt: new Date(now.getTime() + INVITATION_LIFETIME_MS) };
     });
     await this.send(orgId, result.email, token);
     return result;
   }
 
-  async transferOwner(orgId: string, invitationId: string, ownerId: string, actorValue: Actor | null, identityId: string | null, requestId: string): Promise<void> {
-    this.authorize(actorValue, identityId, orgId, 'invitation.manage', requestId);
+  async transferOwner(orgId: string, invitationId: string, ownerId: string, actor: Actor, requestId: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       const invitation = await tx.invitation.findFirst({ where: { id: invitationId, organizationId: orgId, status: { in: [...activeStates] } }, select: { id: true, ownerId: true } });
       const owner = await tx.membership.findFirst({ where: { id: ownerId, organizationId: orgId, state: 'active', role: { in: ['organization_admin', 'managing_partner'] } }, select: { id: true } });
       if (!invitation || !owner || !invitation.ownerId) throw new ConflictException({ code: 'OWNER_NOT_ELIGIBLE', message: 'Choose an active invitation manager in this firm.', requestId });
       const changed = await tx.invitation.updateMany({ where: { id: invitationId, organizationId: orgId, status: { in: [...activeStates] }, ownerId: invitation.ownerId }, data: { ownerId } });
       if (changed.count !== 1) throw new ConflictException({ code: 'INVITATION_CHANGED', message: 'Invitation changed; refresh and try again.', requestId });
-      await appendAudit(tx, { organizationId: orgId, actorId: identityId, action: 'invitation.owner_changed', targetType: 'invitation', targetId: invitationId, requestId });
+      await appendAudit(tx, { organizationId: orgId, actorId: actor.identityId, action: 'invitation.owner_changed', targetType: 'invitation', targetId: invitationId, requestId });
     });
   }
 
-  async changeRole(orgId: string, invitationId: string, nextRole: Role, actorValue: Actor | null, identityId: string | null, requestId: string): Promise<unknown> {
-    const actor = this.authorize(actorValue, identityId, orgId, 'role.assign', requestId);
+  async changeRole(orgId: string, invitationId: string, nextRole: Role, actor: Actor, requestId: string): Promise<unknown> {
     if (!validStaffRoles.includes(nextRole)) throw new InvitationFlowError('VALIDATION_ERROR', 'Choose a valid staff role.', 400);
     const privileged = nextRole === 'organization_admin' || nextRole === 'managing_partner';
     const token = privileged ? null : generateInvitationToken();
@@ -163,15 +149,14 @@ export class InvitationsService {
       if (updated.count !== 1) throw new ConflictException({ code: 'INVITATION_CHANGED', message: 'Invitation changed; refresh and try again.', requestId });
       await tx.membership.updateMany({ where: { id: row.membershipId, organizationId: orgId, state: 'invited' }, data: { role: nextRole } });
       if (privileged) await tx.roleApproval.create({ data: { organizationId: orgId, membershipId: row.membershipId, invitationId, role: nextRole, requesterId: actor.membershipId, decision: 'requested' } });
-      await appendAudit(tx, { organizationId: orgId, actorId: identityId, action: 'invitation.role_changed', targetType: 'invitation', targetId: invitationId, requestId });
+      await appendAudit(tx, { organizationId: orgId, actorId: actor.identityId, action: 'invitation.role_changed', targetType: 'invitation', targetId: invitationId, requestId });
       return { id: row.id, email: row.emailNormalized, role: nextRole, status: privileged ? 'awaiting_approval' : 'sent', expiresAt: token ? new Date(now.getTime() + INVITATION_LIFETIME_MS) : null };
     });
     if (token) await this.send(orgId, result.email, token);
     return result;
   }
 
-  async decide(orgId: string, invitationId: string, actorValue: Actor | null, identityId: string | null, requestId: string, decision: 'approve' | 'reject', reason: string): Promise<unknown> {
-    const actor = this.authorize(actorValue, identityId, orgId, 'role.approve_privileged', requestId);
+  async decide(orgId: string, invitationId: string, actor: Actor, requestId: string, decision: 'approve' | 'reject', reason: string): Promise<unknown> {
     if (decision === 'reject' && reason.trim().length < 3) throw new InvitationFlowError('VALIDATION_ERROR', 'Give a short reason for rejecting this role.', 400);
     const token = decision === 'approve' ? generateInvitationToken() : null;
     const now = new Date();
@@ -185,13 +170,13 @@ export class InvitationsService {
       if (decision === 'reject') {
         await tx.invitation.updateMany({ where: { id: invitationId, organizationId: orgId, status: 'awaiting_approval' }, data: { status: 'rejected' } });
         await tx.membership.updateMany({ where: { id: row.membershipId, organizationId: orgId, state: 'invited' }, data: { state: 'deactivated' } });
-        await appendAudit(tx, { organizationId: orgId, actorId: identityId, action: 'invitation.rejected', targetType: 'invitation', targetId: invitationId, requestId });
+        await appendAudit(tx, { organizationId: orgId, actorId: actor.identityId, action: 'invitation.rejected', targetType: 'invitation', targetId: invitationId, requestId });
         return null;
       }
       const expiresAt = new Date(now.getTime() + INVITATION_LIFETIME_MS);
       const updated = await tx.invitation.updateMany({ where: { id: invitationId, organizationId: orgId, status: 'awaiting_approval', proposedRole: row.proposedRole }, data: { status: 'sent', tokenHash: hashInvitationToken(token!), expiresAt } });
       if (updated.count !== 1) throw new ConflictException({ code: 'APPROVAL_STALE', message: 'Invitation changed during approval.', requestId });
-      await appendAudit(tx, { organizationId: orgId, actorId: identityId, action: 'invitation.approved', targetType: 'invitation', targetId: invitationId, requestId });
+      await appendAudit(tx, { organizationId: orgId, actorId: actor.identityId, action: 'invitation.approved', targetType: 'invitation', targetId: invitationId, requestId });
       return { email: row.emailNormalized, id: row.id, role: row.proposedRole, status: 'sent', expiresAt };
     });
     if (result && token) await this.send(orgId, result.email, token);
@@ -226,8 +211,7 @@ export class InvitationsService {
     });
   }
 
-  async members(orgId: string, actorValue: Actor | null, identityId: string | null, requestId: string, state?: string, role?: Role): Promise<unknown[]> {
-    this.authorize(actorValue, identityId, orgId, 'invitation.manage', requestId);
+  async members(orgId: string, state?: string, role?: Role): Promise<unknown[]> {
     const allowedStates = ['invited', 'pending', 'active', 'suspended', 'deactivated'];
     if (state && !allowedStates.includes(state)) throw new InvitationFlowError('VALIDATION_ERROR', 'Unknown membership state.', 400);
     if (role && !allRoles.includes(role)) throw new InvitationFlowError('VALIDATION_ERROR', 'Unknown role.', 400);
@@ -235,8 +219,7 @@ export class InvitationsService {
     return rows.map((row) => ({ id: row.id, email: row.emailNormalized, role: row.role, state: row.state, createdAt: row.createdAt, activatedAt: row.activatedAt, identity: row.identity }));
   }
 
-  async transitionMember(orgId: string, membershipId: string, actorValue: Actor | null, identityId: string | null, requestId: string, action: 'suspend' | 'reactivate'): Promise<void> {
-    this.authorize(actorValue, identityId, orgId, 'member.offboard', requestId);
+  async transitionMember(orgId: string, membershipId: string, actor: Actor, requestId: string, action: 'suspend' | 'reactivate'): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM organization WHERE id = ${orgId}::uuid FOR UPDATE`;
       const target = await tx.membership.findFirst({ where: { id: membershipId, organizationId: orgId }, select: { id: true, identityId: true, role: true, state: true } });
@@ -250,7 +233,7 @@ export class InvitationsService {
       const next = action === 'suspend' ? 'suspended' : 'active';
       const updated = await tx.membership.updateMany({ where: { id: membershipId, organizationId: orgId, state: target.state }, data: { state: next } });
       if (updated.count !== 1) throw new ConflictException({ code: 'MEMBERSHIP_CHANGED', message: 'Membership changed; refresh and try again.', requestId });
-      await appendAudit(tx, { organizationId: orgId, actorId: identityId, action: action === 'suspend' ? 'membership.suspended' : 'membership.reactivated', targetType: 'membership', targetId: membershipId, requestId });
+      await appendAudit(tx, { organizationId: orgId, actorId: actor.identityId, action: action === 'suspend' ? 'membership.suspended' : 'membership.reactivated', targetType: 'membership', targetId: membershipId, requestId });
     });
   }
 }

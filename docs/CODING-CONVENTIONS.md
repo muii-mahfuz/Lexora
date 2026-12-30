@@ -239,6 +239,8 @@ Security rules apply to every endpoint, background job, file operation and data 
 Additional rules:
 
 - Apply the access guard to every protected endpoint. Public routes must be explicitly marked public and reviewed.
+- The guard is `AccessGuard` in `apps/api/src/access/access-guard.ts`. The first line of a firm endpoint is `require(...)`, or `requireMatter(...)` when its path names a Matter. Add `{ change: true }` when it changes the Matter or anything in it, so that a Closed Matter is refused with 409 `MATTER_CLOSED`.
+- A write inside a Matter calls `holdMatterState(...)` first in its own transaction, because the Matter can close after the guard looked. A list, count or search of Matter content starts from `visibleMatters(actor)`. Both are in `apps/api/src/access/matter-scope.ts`.
 - A role is not equivalent to Matter access. Organization Admin status alone does not grant Matter access.
 - Never authorize based only on a hidden/disabled UI control or a client-supplied role.
 - Avoid IDOR: a valid UUID is not proof that the caller may access the record.
