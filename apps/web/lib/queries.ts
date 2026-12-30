@@ -1,9 +1,13 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { createClientsIntakeApi } from './api/intake-api';
 import { getMatter, listMatters } from './api/matters-api';
+import { createCourtDatesApi } from './api/court-dates-api';
+import { createDocumentsApi } from './api/documents-api';
+import { createNotesApi } from './api/notes-api';
+import { createTasksApi } from './api/tasks-api';
 import { listInvitations, listMembers } from './api/people-api';
 import { useFirm } from './firm-context';
 
@@ -15,6 +19,11 @@ export const keys = {
   matches: (orgId: string, id: string) => [orgId, 'intake', id, 'matches'] as const,
   matters: (orgId: string) => [orgId, 'matters'] as const,
   matter: (orgId: string, id: string) => [orgId, 'matters', id] as const,
+  tasks: (orgId: string, matterId: string) => [orgId, 'matters', matterId, 'tasks'] as const,
+  cases: (orgId: string, matterId: string) => [orgId, 'matters', matterId, 'cases'] as const,
+  events: (orgId: string, matterId: string) => [orgId, 'matters', matterId, 'events'] as const,
+  documents: (orgId: string, matterId: string) => [orgId, 'matters', matterId, 'documents'] as const,
+  notes: (orgId: string, matterId: string) => [orgId, 'matters', matterId, 'notes'] as const,
   members: (orgId: string) => [orgId, 'members'] as const,
   invitations: (orgId: string) => [orgId, 'invitations'] as const,
 };
@@ -42,6 +51,43 @@ export function useMatters() {
 export function useMatter(id: string) {
   const { orgId } = useFirm();
   return useQuery({ queryKey: keys.matter(orgId, id), queryFn: () => getMatter(orgId, id) });
+}
+/** The Matter on a page inside it, and whether this person may change what is in it. The server decides again. */
+export function useMatterWork(id: string) {
+  const { can } = useFirm();
+  const { data } = useMatter(id);
+  return { matter: data, canWork: Boolean(data) && data?.state !== 'closed' && can('matter.work') };
+}
+export function useTasks(matterId: string) {
+  const { orgId } = useFirm();
+  return useQuery({ queryKey: keys.tasks(orgId, matterId), queryFn: () => createTasksApi(orgId, matterId).list() });
+}
+export function useCases(matterId: string) {
+  const { orgId } = useFirm();
+  return useQuery({ queryKey: keys.cases(orgId, matterId), queryFn: () => createCourtDatesApi(orgId, matterId).listCases() });
+}
+export function useEvents(matterId: string) {
+  const { orgId } = useFirm();
+  return useQuery({ queryKey: keys.events(orgId, matterId), queryFn: () => createCourtDatesApi(orgId, matterId).listEvents() });
+}
+export function useDocuments(matterId: string) {
+  const { orgId } = useFirm();
+  return useQuery({ queryKey: keys.documents(orgId, matterId), queryFn: () => createDocumentsApi(orgId, matterId).list() });
+}
+/** The notes of a Matter, with those on its tasks. */
+export function useNotes(matterId: string) {
+  const { orgId } = useFirm();
+  return useQuery({ queryKey: keys.notes(orgId, matterId), queryFn: () => createNotesApi(orgId, matterId).list(), enabled: Boolean(matterId) });
+}
+/** Puts the record the server returned in place of the old one, so every view of the list agrees at once. */
+export function useSaveInList<T extends { id: string }>(key: readonly string[], order: (a: T, b: T) => number) {
+  const cache = useQueryClient();
+  return async (saved: T) => {
+    await cache.cancelQueries({ queryKey: key });
+    // Without a list yet, load it again, now with the new record in it.
+    if (!cache.getQueryData(key)) return cache.invalidateQueries({ queryKey: key });
+    cache.setQueryData<T[]>(key, (now) => now && [...now.filter((row) => row.id !== saved.id), saved].sort(order));
+  };
 }
 export function useMembers() {
   const { orgId, can } = useFirm();

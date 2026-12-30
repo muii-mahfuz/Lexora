@@ -309,8 +309,11 @@ export async function loadDemoData(tx: Prisma.TransactionClient, passwordHash: s
   return { ...total, loaded: true };
 }
 
-const kinds = { identity: '0', membership: '1', client: '2', intake: '3', party: '4', matter: '5', invitation: '6' } as const;
+const kinds = {
+  identity: '0', membership: '1', client: '2', intake: '3', party: '4', matter: '5', invitation: '6',
+  task: '7', case: '8', event: '9', document: 'a', note: 'b',
+} as const;
 type Kind = keyof typeof kinds;
-function demoId(prefix: string, kind: Kind, index: number): string {
+export function demoId(prefix: string, kind: Kind, index: number): string {
   return `${prefix}${kinds[kind]}000000-0000-4000-8000-${String(index).padStart(12, '0')}`;
 }

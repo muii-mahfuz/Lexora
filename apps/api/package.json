@@ -7,7 +7,7 @@
     "build": "prisma generate --schema=prisma/schema.prisma && tsc -p tsconfig.build.json",
     "typecheck": "prisma generate --schema=prisma/schema.prisma && tsc -p tsconfig.json --noEmit",
     "test": "jest",
-    "db:migrate": "node --env-file=../../.env node_modules/prisma/build/index.js migrate deploy",
+    "db:migrate": "node --env-file=../../.env node_modules/prisma/build/index.js migrate deploy && prisma generate --schema=prisma/schema.prisma",
     "db:seed": "prisma generate --schema=prisma/schema.prisma && tsc -p tsconfig.seed.json && node --env-file-if-exists=../../.env dist-seed/prisma/seed.js",
     "db:seed:demo": "tsc -p tsconfig.seed.json && node --env-file-if-exists=../../.env dist-seed/scripts/seed-demo.js",
     "invitation:approve-operator": "tsc -p tsconfig.seed.json && node --env-file-if-exists=../../.env dist-seed/scripts/approve-invitation.js",

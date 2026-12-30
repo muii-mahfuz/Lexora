@@ -75,11 +75,10 @@ The header stays sticky and compacts to reference, title and state on scroll. Ea
 | Tab | Content |
 |---|---|
 | Overview | Summary, next hearing and deadline, open tasks, checklist, latest five timeline items |
-| Cases | Title, court, case number, status |
-| Tasks | List or board for this Matter |
-| Events | Hearings, meetings, deadlines |
+| Tasks | One list, section 6 |
+| Court dates | Cases, and the hearings, meetings and deadlines around them, section 6 |
 | Documents | Section 5 |
-| Notes | Internal notes and comments with mentions; "Internal" label |
+| Notes | Internal notes, newest first, with those written on tasks. The "Internal" label with a lock is always in view. Text being written stays while another tab is open, in memory only. A saved note cannot be changed. Mentions are planned |
 | Updates | Drafts and published; only the Responsible Lawyer publishes |
 | Team | Responsible Lawyer and members; Partner or Responsible Lawyer manages; only Lawyers and Partners join |
 | Finance | Time, expenses, invoices, retainer, billing model, by permission |
@@ -88,6 +87,12 @@ The header stays sticky and compacts to reference, title and state on scroll. Ea
 **Edit:** title and billing fields in a panel. State changes are named actions. **Closure:** Responsible Lawyer requests with a reason; open tasks show a warning; Managing Partner approves. Closed Matters show a "Closed, read only" banner and hide edit actions; archive is offered.
 
 ## 5. Documents (M)
+
+**Built:** the Documents tab of a Matter, with upload, versions, history, download and editing the name, category and tags. Folders, preview, access, sharing and archive are planned.
+
+- **List:** a table on wide screens and a list on phones, newest change first. The name opens the panel; the last button downloads the newest version.
+- **Upload:** the allowed types and the 25 MB limit come before the button. Each file has its own progress, error and Retry. An error stays until the file is removed or sent again.
+- **Versions:** one panel shows every version with who, when, type and size. A version never changes and has no delete.
 
 - **Browser:** folder tree (240 px) and table: name, category, tags, version, updated, size, access, "Shared with client".
 - **Preview:** large panel or page with the details beside it. PDF and images preview; DOCX, XLSX, PPTX and TXT offer download unless a safe preview is added later.
@@ -100,11 +105,16 @@ The header stays sticky and compacts to reference, title and state on scroll. Ea
 
 ## 6. Tasks and calendar (M)
 
-- **Task list:** title, Matter tab, assignee, due, priority, status. Views: mine, all permitted, overdue.
-- **Board:** columns To Do, In Progress, Done, Cancelled (collapsed). Drag has a "Move to" menu alternative. Order by due date, no manual ranking.
-- **Task form:** panel: title, Matter, assignee from the Matter team, due date, priority, checklist.
+**Built:** the Tasks and Court dates tabs of a Matter.
+
+- **Task list:** open, mine, done and cancelled, sorted by due day. A row has title, assignee, due day, high or urgent priority, and steps done. The round box finishes a task at once, with Undo in the note. There is no board and no drag and drop.
+- **Task panel:** opens over the list. Status and checklist steps save as soon as they change; the rest is edited in the form.
+- **Task form:** panel: title, assignee from the Matter team, due date, priority, checklist with one step per line.
+- **Days:** "today" and "overdue" follow the calendar in Dhaka, whatever the computer's own time zone is. Use `lib/due.ts`.
 - **Deadlines:** "Overdue 2 days", "Due today", with icon and text.
-- **Calendar:** FullCalendar month, week, agenda; agenda is the mobile default. Kind shown by icon and label. A hearing requires a Case; offer to add one if none. Status: scheduled, completed, missed, cancelled. Reminders go 7 days and 1 day before; show them as information.
+- **Court dates:** grouped by day under a written-out date. Upcoming comes first and keeps a date whose time has passed until someone says how it went. The Matter's cases stand beside the list, below it on phones.
+- **Adding a date:** choose hearing, meeting or deadline first. A hearing asks for its case and can add a new one in the same form. The kind cannot change later. Times are read on a clock in Dhaka and stored in UTC.
+- **Calendar (planned):** FullCalendar month, week, agenda; agenda is the mobile default. Kind shown by icon and label. Reminders go 7 days and 1 day before; show them as information.
 
 ## 7. Clients (M)
 
