@@ -135,4 +135,28 @@ describeWithDb('M4 PostgreSQL decisions, Matters, and dashboard', () => {
     expect(await prisma.matter.count({ where: { organizationId: rejectedFixture.organization.id } })).toBe(0);
     expect(await prisma.auditLog.count({ where: { organizationId: rejectedFixture.organization.id, action: 'intake.rejected' } })).toBe(1);
   });
+
+  it('waits for a Matter that is being closed, then refuses the change', async () => {
+    const fixture = await createFixture();
+    const accepted = await matters.decideIntake(
+      fixture.organization.id, fixture.intake.id, fixture.partnerIdentity.id, fixture.partner.id, 'm4-close', 'accept',
+      { title: 'Closing Matter', responsibleLawyerId: fixture.lawyer.id, billingModel: 'hourly' },
+    );
+    if (!accepted.ok) throw new Error('The Matter was not created');
+    const matterId = (accepted.data as { id: string }).id;
+    const second = await prisma.identity.create({ data: { email: `late-${randomUUID()}@lexora.test`, passwordHash: 'hash', fullName: 'Late Lawyer', phone: '+8801700010104' } });
+    const late = await prisma.membership.create({
+      data: { organizationId: fixture.organization.id, identityId: second.id, emailNormalized: second.email, role: 'lawyer', state: 'active' },
+    });
+
+    let assigning: ReturnType<MattersService['assignLawyer']> | undefined;
+    await prisma.$transaction(async (tx) => {
+      await tx.matter.update({ where: { id: matterId }, data: { state: 'closed' } });
+      assigning = matters.assignLawyer(fixture.organization.id, matterId, late.id, fixture.partnerIdentity.id, 'm4-late');
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    });
+
+    expect(await assigning).toMatchObject({ ok: false, code: 'MATTER_CLOSED' });
+    expect(await prisma.matterMember.count({ where: { matterId, membershipId: late.id } })).toBe(0);
+  });
 });

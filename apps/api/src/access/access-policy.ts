@@ -19,6 +19,22 @@ export interface MatterAccess {
   granted: boolean;
 }
 
+/** Is this person signed in, and an Active member of this firm? */
+export function checkMembership(
+  sessionIdentityId: string | null,
+  actor: Actor | null,
+  organizationId: string,
+): 'allow' | 401 | 403 {
+  if (!sessionIdentityId) {
+    return 401;
+  }
+  if (!actor || !organizationId || actor.organizationId !== organizationId ||
+      actor.identityId !== sessionIdentityId || actor.state !== 'active' || !actor.membershipId) {
+    return 403;
+  }
+  return 'allow';
+}
+
 // The session, membership and access facts must be resolved server-side on every request.
 export function checkAccess(
   sessionIdentityId: string | null,
@@ -28,12 +44,9 @@ export function checkAccess(
   matterId?: string,
   access?: MatterAccess,
 ): 'allow' | 401 | 403 {
-  if (!sessionIdentityId) {
-    return 401;
-  }
-  if (!actor || !organizationId || actor.organizationId !== organizationId ||
-      actor.identityId !== sessionIdentityId || actor.state !== 'active' || !actor.membershipId) {
-    return 403;
+  const membership = checkMembership(sessionIdentityId, actor, organizationId);
+  if (membership !== 'allow' || !actor) {
+    return membership === 'allow' ? 403 : membership;
   }
 
   if (matterId === undefined) {

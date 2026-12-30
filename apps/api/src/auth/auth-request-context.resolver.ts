@@ -1,7 +1,7 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 
-import type { RequestContextResolver, RequestAuthContext } from '../clients-intake/clients-intake.controller';
+import type { RequestContextResolver, RequestAuthContext } from '../access/request-context';
 import { isUuid } from '../common/uuid';
 import { AuthContextService } from './auth-context.service';
 import { SessionService } from './session.service';

@@ -1,16 +1,15 @@
-import { BadRequestException, Body, Controller, ForbiddenException, Get, HttpCode, Inject, NotFoundException, Param, Post, Query, Req } from '@nestjs/common';
-import type { ApiError, Role } from '@lexora/shared';
+import { BadRequestException, Body, Controller, ForbiddenException, Get, HttpCode, NotFoundException, Param, Post, Query, Req } from '@nestjs/common';
+import type { Role } from '@lexora/shared';
 import { randomUUID } from 'node:crypto';
 
+import { AccessGuard } from '../access/access-guard';
+import { apiError } from '../common/api-error';
 import { isUuid } from '../common/uuid';
 import { SessionService } from '../auth/session.service';
 import { readSessionCookie, hasTrustedOrigin, type HeaderRequest } from '../auth/browser-security';
-import { REQUEST_CONTEXT_RESOLVER } from '../clients-intake/clients-intake.controller';
-import type { RequestContextResolver } from '../clients-intake/clients-intake.controller';
 import { InvitationFlowError, InvitationsService } from './invitations.service';
 import { LocalInvitationDelivery } from './invitation-delivery';
 
-function apiError(code: string, message: string, requestId: string): ApiError { return { code, message, requestId }; }
 function roleValue(value: unknown): value is Role { return typeof value === 'string' && ['organization_admin', 'managing_partner', 'lawyer', 'intake_officer', 'finance_officer', 'client'].includes(value); }
 function bodyRecord(value: unknown): Record<string, unknown> | null { return typeof value === 'object' && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : null; }
 
@@ -18,12 +17,11 @@ function bodyRecord(value: unknown): Record<string, unknown> | null { return typ
 export class InvitationsController {
   constructor(
     private readonly service: InvitationsService,
-    @Inject(REQUEST_CONTEXT_RESOLVER) private readonly resolver: RequestContextResolver,
+    private readonly access: AccessGuard,
     private readonly sessions: SessionService,
     private readonly delivery: LocalInvitationDelivery,
   ) {}
 
-  private async context(req: unknown, orgId: string) { return this.resolver.resolve(req, orgId); }
   private failure(error: unknown, requestId: string): never {
     if (error instanceof InvitationFlowError) throw new BadRequestException(apiError(error.code, error.message, requestId));
     throw error;
@@ -32,81 +30,78 @@ export class InvitationsController {
   @Post('orgs/:orgId/invitations')
   @HttpCode(201)
   async create(@Param('orgId') orgId: string, @Body() body: unknown, @Req() req: unknown) {
-    const context = await this.context(req, orgId);
-    const requestId = context.requestId ?? randomUUID();
+    const { actor, requestId } = await this.access.require(req, orgId, 'invite.internal');
     const value = bodyRecord(body);
     if (!value || typeof value.email !== 'string' || !roleValue(value.role)) throw new BadRequestException(apiError('VALIDATION_ERROR', 'Enter an email and a valid staff role.', requestId));
-    try { return await this.service.create(orgId, context.actor, context.sessionIdentityId, requestId, { email: value.email, role: value.role }); }
+    try { return await this.service.create(orgId, actor, requestId, { email: value.email, role: value.role }); }
     catch (error) { return this.failure(error, requestId); }
   }
 
   @Get('orgs/:orgId/invitations')
-  list(@Param('orgId') orgId: string, @Req() req: unknown) {
-    return this.context(req, orgId).then((context) => this.service.list(orgId, context.actor, context.sessionIdentityId, context.requestId ?? randomUUID()));
+  async list(@Param('orgId') orgId: string, @Req() req: unknown) {
+    const { actor, requestId } = await this.access.require(req, orgId, 'invitation.manage');
+    return this.service.list(orgId, actor, requestId);
   }
 
   @Post('orgs/:orgId/invitations/:id/revoke')
   @HttpCode(204)
   async revoke(@Param('orgId') orgId: string, @Param('id') id: string, @Req() req: unknown): Promise<void> {
-    const context = await this.context(req, orgId);
-    return this.service.revoke(orgId, id, context.actor, context.sessionIdentityId, context.requestId ?? randomUUID());
+    const { actor, requestId } = await this.access.require(req, orgId, 'invitation.manage');
+    return this.service.revoke(orgId, id, actor, requestId);
   }
 
   @Post('orgs/:orgId/invitations/:id/resend')
   async resend(@Param('orgId') orgId: string, @Param('id') id: string, @Req() req: unknown) {
-    const context = await this.context(req, orgId);
-    return this.service.resend(orgId, id, context.actor, context.sessionIdentityId, context.requestId ?? randomUUID());
+    const { actor, requestId } = await this.access.require(req, orgId, 'invitation.manage');
+    return this.service.resend(orgId, id, actor, requestId);
   }
 
   @Post('orgs/:orgId/invitations/:id/owner')
   @HttpCode(204)
   async transferOwner(@Param('orgId') orgId: string, @Param('id') id: string, @Body() body: unknown, @Req() req: unknown): Promise<void> {
-    const context = await this.context(req, orgId);
-    const requestId = context.requestId ?? randomUUID();
+    const { actor, requestId } = await this.access.require(req, orgId, 'invitation.manage');
     const value = bodyRecord(body);
     if (!value || !isUuid(value.ownerMembershipId)) throw new BadRequestException(apiError('VALIDATION_ERROR', 'Choose an invitation owner.', requestId));
-    return this.service.transferOwner(orgId, id, value.ownerMembershipId, context.actor, context.sessionIdentityId, requestId);
+    return this.service.transferOwner(orgId, id, value.ownerMembershipId, actor, requestId);
   }
 
   @Post('orgs/:orgId/invitations/:id/role')
   async changeRole(@Param('orgId') orgId: string, @Param('id') id: string, @Body() body: unknown, @Req() req: unknown) {
-    const context = await this.context(req, orgId);
-    const requestId = context.requestId ?? randomUUID();
+    const { actor, requestId } = await this.access.require(req, orgId, 'role.assign');
     const value = bodyRecord(body);
     if (!value || !roleValue(value.role)) throw new BadRequestException(apiError('VALIDATION_ERROR', 'Choose a valid staff role.', requestId));
-    try { return await this.service.changeRole(orgId, id, value.role, context.actor, context.sessionIdentityId, requestId); }
+    try { return await this.service.changeRole(orgId, id, value.role, actor, requestId); }
     catch (error) { return this.failure(error, requestId); }
   }
 
   @Post('orgs/:orgId/invitations/:id/decision')
   async decide(@Param('orgId') orgId: string, @Param('id') id: string, @Body() body: unknown, @Req() req: unknown) {
-    const context = await this.context(req, orgId);
-    const requestId = context.requestId ?? randomUUID();
+    const { actor, requestId } = await this.access.require(req, orgId, 'role.approve_privileged');
     const value = bodyRecord(body);
     if (!value || (value.decision !== 'approve' && value.decision !== 'reject') || (value.reason !== undefined && typeof value.reason !== 'string')) throw new BadRequestException(apiError('VALIDATION_ERROR', 'Choose approve or reject and provide a reason when rejecting.', requestId));
-    try { return await this.service.decide(orgId, id, context.actor, context.sessionIdentityId, requestId, value.decision, typeof value.reason === 'string' ? value.reason : ''); }
+    try { return await this.service.decide(orgId, id, actor, requestId, value.decision, typeof value.reason === 'string' ? value.reason : ''); }
     catch (error) { return this.failure(error, requestId); }
   }
 
   @Get('orgs/:orgId/members')
   async members(@Param('orgId') orgId: string, @Query('state') state: string | undefined, @Query('role') role: Role | undefined, @Req() req: unknown) {
-    const context = await this.context(req, orgId);
-    try { return await this.service.members(orgId, context.actor, context.sessionIdentityId, context.requestId ?? randomUUID(), state, role); }
-    catch (error) { return this.failure(error, context.requestId ?? randomUUID()); }
+    const { requestId } = await this.access.require(req, orgId, 'invitation.manage');
+    try { return await this.service.members(orgId, state, role); }
+    catch (error) { return this.failure(error, requestId); }
   }
 
   @Post('orgs/:orgId/members/:id/suspend')
   @HttpCode(204)
   async suspend(@Param('orgId') orgId: string, @Param('id') id: string, @Req() req: unknown): Promise<void> {
-    const context = await this.context(req, orgId);
-    return this.service.transitionMember(orgId, id, context.actor, context.sessionIdentityId, context.requestId ?? randomUUID(), 'suspend');
+    const { actor, requestId } = await this.access.require(req, orgId, 'member.offboard');
+    return this.service.transitionMember(orgId, id, actor, requestId, 'suspend');
   }
 
   @Post('orgs/:orgId/members/:id/reactivate')
   @HttpCode(204)
   async reactivate(@Param('orgId') orgId: string, @Param('id') id: string, @Req() req: unknown): Promise<void> {
-    const context = await this.context(req, orgId);
-    return this.service.transitionMember(orgId, id, context.actor, context.sessionIdentityId, context.requestId ?? randomUUID(), 'reactivate');
+    const { actor, requestId } = await this.access.require(req, orgId, 'member.offboard');
+    return this.service.transitionMember(orgId, id, actor, requestId, 'reactivate');
   }
 
   @Get('auth/invitations/preview')

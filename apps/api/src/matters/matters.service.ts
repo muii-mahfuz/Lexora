@@ -1,10 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import type { Actor, MatterAccess } from '../access/access-policy';
+
+import { MATTER_CLOSED } from '../access/access-guard';
+import type { Actor } from '../access/access-policy';
+import { holdMatterState, visibleMatters } from '../access/matter-scope';
 import { appendAudit } from '../common/audit/audit-writer';
 import { PrismaService } from '../common/prisma/prisma.service';
 import type { AcceptIntakeInput } from './matters.dto';
 
-export type MatterErrorCode = 'NOT_FOUND' | 'INVALID_STATE' | 'LAWYER_NOT_FOUND' | 'VALIDATION_ERROR';
+export type MatterErrorCode = 'NOT_FOUND' | 'INVALID_STATE' | 'MATTER_CLOSED' | 'LAWYER_NOT_FOUND' | 'VALIDATION_ERROR';
 export type MatterResult<T> = { ok: true; data: T } | { ok: false; code: MatterErrorCode; message: string };
 
 const matterSelect = {
@@ -106,49 +109,17 @@ export class MattersService {
     });
   }
 
-  async accessFor(organizationId: string, matterId: string, membershipId: string): Promise<MatterAccess | null> {
-    const matter = await this.prisma.matter.findFirst({
-      where: { id: matterId, organizationId },
-      select: { id: true, responsibleLawyerId: true, members: { where: { membershipId, removedAt: null }, select: { id: true }, take: 1 } },
-    });
-    if (!matter) return null;
-    const responsible = matter.responsibleLawyerId === membershipId;
-    return {
-      organizationId,
-      matterId: matter.id,
-      membershipId,
-      assigned: matter.members.length > 0 || responsible,
-      responsible,
-      granted: false,
-    };
-  }
-
-  async list(organizationId: string, actor: Actor): Promise<unknown[]> {
-    const isPartner = actor.role === 'managing_partner';
+  async list(actor: Actor): Promise<unknown[]> {
     return this.prisma.matter.findMany({
-      where: {
-        organizationId,
-        ...(isPartner ? {} : { OR: [
-          { responsibleLawyerId: actor.membershipId },
-          { members: { some: { membershipId: actor.membershipId, removedAt: null } } },
-        ] }),
-      },
+      where: visibleMatters(actor),
       select: { ...matterSelect, client: { select: { id: true, name: true, type: true } }, responsibleLawyer: { select: { id: true, role: true, identity: { select: { fullName: true } } } } },
       orderBy: { createdAt: 'desc' },
     });
   }
 
-  async get(organizationId: string, matterId: string, actor: Actor): Promise<MatterResult<unknown>> {
-    const isPartner = actor.role === 'managing_partner';
+  async get(matterId: string, actor: Actor): Promise<MatterResult<unknown>> {
     const matter = await this.prisma.matter.findFirst({
-      where: {
-        id: matterId,
-        organizationId,
-        ...(isPartner ? {} : { OR: [
-          { responsibleLawyerId: actor.membershipId },
-          { members: { some: { membershipId: actor.membershipId, removedAt: null } } },
-        ] }),
-      },
+      where: { ...visibleMatters(actor), id: matterId },
       select: {
         ...matterSelect,
         client: { select: { id: true, name: true, type: true, status: true } },
@@ -170,8 +141,9 @@ export class MattersService {
     now = new Date(),
   ): Promise<MatterResult<unknown>> {
     return this.prisma.$transaction(async (tx) => {
-      const matter = await tx.matter.findFirst({ where: { id: matterId, organizationId }, select: { id: true } });
-      if (!matter) return { ok: false as const, code: 'NOT_FOUND' as const, message: 'Matter not found' };
+      const state = await holdMatterState(tx, organizationId, matterId);
+      if (!state) return { ok: false as const, code: 'NOT_FOUND' as const, message: 'Matter not found' };
+      if (state === 'closed') return { ok: false as const, ...MATTER_CLOSED };
       const lawyer = await tx.membership.findFirst({ where: { id: membershipId, organizationId, role: 'lawyer', state: 'active', identityId: { not: null } }, select: { id: true } });
       if (!lawyer) return { ok: false as const, code: 'LAWYER_NOT_FOUND' as const, message: 'Choose an active lawyer in this firm' };
       const existing = await tx.matterMember.findUnique({ where: { organizationId_matterId_membershipId: { organizationId, matterId, membershipId } }, select: { id: true, removedAt: true } });

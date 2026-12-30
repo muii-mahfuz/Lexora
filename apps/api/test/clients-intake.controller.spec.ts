@@ -4,10 +4,9 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 
-import {
-  ClientsIntakeController,
-  RequestAuthContext,
-} from '../src/clients-intake/clients-intake.controller';
+import { AccessGuard } from '../src/access/access-guard';
+import type { RequestAuthContext } from '../src/access/request-context';
+import { ClientsIntakeController } from '../src/clients-intake/clients-intake.controller';
 import { ClientsIntakeService } from '../src/clients-intake/clients-intake.service';
 
 const FIRM_A = '11111111-1111-4111-8111-111111111111';
@@ -52,7 +51,7 @@ function createController(context: RequestAuthContext) {
   };
 
   return {
-    controller: new ClientsIntakeController(service, resolver),
+    controller: new ClientsIntakeController(service, new AccessGuard(resolver, {} as never)),
     service,
   };
 }
