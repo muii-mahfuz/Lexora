@@ -16,8 +16,8 @@ Values live in `apps/web/app/globals.css`. Components use the token names (`bg-t
 | `control` | #76857D | #74877D | Borders of inputs and secondary buttons (3:1) |
 | `primary` / `primary-hover` | #0B5A43 / #084634 | #74D0AC / #90DFBF | Main action, links, current item |
 | `on-primary` | #FFFFFF | #08251A | Text on `primary` |
-| `tint` | #E2F0E9 | #18392D | Matter tab, selected choice, finished states |
-| `side` | #0A3A2C | #082A20 | Sidebar, phone top bar, sign-in background |
+| `tint` | #E2F0E9 | #18392D | Matter tab, selected choice, finished states, the editor for anything a client will see |
+| `side` | #0A3A2C | #082A20 | Sidebar, phone top bar, sign-in background, the "Visible to client" banner |
 | `side-ink` / `side-muted` | #F0F7F3 / #ABC9BD | #EAF4EF / #A3C2B5 | Text on `side` |
 | `mark` / `on-mark` | #F3AE2B / #2A1A00 | same | Counts of waiting work, the current menu icon, the sheet in the logo |
 | `amber` / `amber-tint` | #7D4A00 / #FDEECB | #F0BD62 / #382B10 | Someone needs to act |

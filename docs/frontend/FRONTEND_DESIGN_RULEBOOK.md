@@ -4,6 +4,14 @@
 
 This is the entry document. The latest redesign brought the dark green shell, white sheets on a pale desk, the phone tab bar, and evidence beside the decision.
 
+## How this design was made
+
+The redesign of 29 December 2026 was made by Claude with the `ui-ux-pro-max` skill, at Md's request. Its UI and UX guidance was used for the review and the redesign, and its brand guidance for the logo, tagline and voice.
+
+- The skill gave suggestions, not decisions. It proposed navy and gold with EB Garamond. We kept green, because the team had already dropped navy, and Anek, because EB Garamond has no Bangla.
+- If you use the skill again, give it these documents first. Where its advice differs from them, these documents win.
+- Do not let it generate colours or design files into the repo. `apps/web/app/globals.css` is the only source of tokens.
+
 ## Document map
 
 | File | Answers |
@@ -119,8 +127,10 @@ Page padding 32 px desktop, 24 px tablet, 16 px mobile. Content up to 1320 px wi
 | | Internal | Client-visible |
 |---|---|---|
 | Label | "Internal" with lock icon | "Visible to client" with eye icon |
-| Editor surface | White | Blue tint with a banner naming the Client |
+| Editor surface | White `sheet` | Green `tint`, under a dark green `side` banner with the eye icon and "Visible to" with the Client's name |
 | Commit button | "Save note" | "Publish to client", then confirm |
+
+The label, icon and banner carry the meaning; the colour only supports them. Do not use marigold, amber or red here, because those say that something waits or went wrong.
 
 Never place a toggle that turns a note into an update. They are separate objects.
 
