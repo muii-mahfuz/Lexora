@@ -98,9 +98,9 @@ test('a firm is set up, takes a request, checks it and opens a Matter', async ({
   await expect(other.getByText('You do not have access')).toBeVisible();
 
   // Adding the second Lawyer opens the door for them.
-  await partner.getByRole('button', { name: 'Add lawyer' }).click();
-  await partner.getByRole('dialog').getByLabel('Lawyer').selectOption({ label: 'Omar Other' });
-  await partner.getByRole('dialog').getByRole('button', { name: 'Add lawyer' }).click();
+  await partner.getByRole('button', { name: 'Add to team' }).click();
+  await partner.getByRole('dialog').getByLabel('Lawyer or Managing Partner').selectOption({ label: 'Omar Other' });
+  await partner.getByRole('dialog').getByRole('button', { name: 'Add to team' }).click();
   await expect(partner.getByRole('main').getByText('Omar Other')).toBeVisible();
   await other.goto(matterUrl);
   await expect(other.getByRole('heading', { level: 1 })).toHaveText('Yarn payment recovery');

@@ -10,6 +10,9 @@ import type { AcceptIntakeInput } from './matters.dto';
 export type MatterErrorCode = 'NOT_FOUND' | 'INVALID_STATE' | 'MATTER_CLOSED' | 'LAWYER_NOT_FOUND' | 'VALIDATION_ERROR';
 export type MatterResult<T> = { ok: true; data: T } | { ok: false; code: MatterErrorCode; message: string };
 
+/** Who may lead or join a Matter (A22, A23). */
+const MATTER_TEAM_ROLES = ['lawyer', 'managing_partner'] as const;
+
 const matterSelect = {
   id: true,
   organizationId: true,
@@ -66,10 +69,10 @@ export class MattersService {
         return { ok: false as const, code: 'VALIDATION_ERROR' as const, message: 'A written reason is required to accept a potential conflict' };
       }
       const lawyer = await tx.membership.findFirst({
-        where: { id: accept.responsibleLawyerId, organizationId, role: 'lawyer', state: 'active', identityId: { not: null } },
+        where: { id: accept.responsibleLawyerId, organizationId, role: { in: [...MATTER_TEAM_ROLES] }, state: 'active', identityId: { not: null } },
         select: { id: true },
       });
-      if (!lawyer) return { ok: false as const, code: 'LAWYER_NOT_FOUND' as const, message: 'Choose an active lawyer in this firm' };
+      if (!lawyer) return { ok: false as const, code: 'LAWYER_NOT_FOUND' as const, message: 'Choose an active lawyer or Managing Partner in this firm' };
 
       const changed = await tx.intakeRequest.updateMany({
         where: { id: intakeRequestId, organizationId, state: 'awaiting_approval', conflictResult: { not: null } },
@@ -144,8 +147,8 @@ export class MattersService {
       const state = await holdMatterState(tx, organizationId, matterId);
       if (!state) return { ok: false as const, code: 'NOT_FOUND' as const, message: 'Matter not found' };
       if (state === 'closed') return { ok: false as const, ...MATTER_CLOSED };
-      const lawyer = await tx.membership.findFirst({ where: { id: membershipId, organizationId, role: 'lawyer', state: 'active', identityId: { not: null } }, select: { id: true } });
-      if (!lawyer) return { ok: false as const, code: 'LAWYER_NOT_FOUND' as const, message: 'Choose an active lawyer in this firm' };
+      const lawyer = await tx.membership.findFirst({ where: { id: membershipId, organizationId, role: { in: [...MATTER_TEAM_ROLES] }, state: 'active', identityId: { not: null } }, select: { id: true } });
+      if (!lawyer) return { ok: false as const, code: 'LAWYER_NOT_FOUND' as const, message: 'Choose an active lawyer or Managing Partner in this firm' };
       const existing = await tx.matterMember.findUnique({ where: { organizationId_matterId_membershipId: { organizationId, matterId, membershipId } }, select: { id: true, removedAt: true } });
       if (existing?.removedAt === null) return { ok: true as const, data: { matterId, membershipId, alreadyAssigned: true } };
       await tx.matterMember.upsert({

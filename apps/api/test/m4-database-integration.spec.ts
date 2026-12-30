@@ -159,4 +159,28 @@ describeWithDb('M4 PostgreSQL decisions, Matters, and dashboard', () => {
     expect(await assigning).toMatchObject({ ok: false, code: 'MATTER_CLOSED' });
     expect(await prisma.matterMember.count({ where: { matterId, membershipId: late.id } })).toBe(0);
   });
+
+  it('lets a Managing Partner lead or join a Matter, and nobody of another role', async () => {
+    const fixture = await createFixture();
+    const { organization, partner, partnerIdentity, intake } = fixture;
+    const join = async (role: 'managing_partner' | 'organization_admin' | 'intake_officer' | 'finance_officer', state: 'active' | 'suspended' = 'active') => {
+      const email = `${role}-${randomUUID()}@lexora.test`;
+      const identity = await prisma.identity.create({ data: { email, passwordHash: 'hash', fullName: 'M4 Colleague', phone: '+8801700010105' } });
+      return prisma.membership.create({ data: { organizationId: organization.id, identityId: identity.id, emailNormalized: email, role, state } });
+    };
+    const accept = (responsibleLawyerId: string) => matters.decideIntake(
+      organization.id, intake.id, partnerIdentity.id, partner.id, 'm4-partner-leads', 'accept',
+      { title: 'Partner-led Matter', responsibleLawyerId, billingModel: 'hourly' },
+    );
+    expect(await accept((await join('organization_admin')).id)).toMatchObject({ ok: false, code: 'LAWYER_NOT_FOUND' });
+    const accepted = await accept(partner.id);
+    expect(accepted).toMatchObject({ ok: true, data: { responsibleLawyerId: partner.id } });
+    const matterId = (accepted as { data: { id: string } }).data.id;
+
+    const assign = async (membership: Promise<{ id: string }>) => matters.assignLawyer(organization.id, matterId, (await membership).id, partnerIdentity.id, 'm4-join');
+    expect(await assign(join('managing_partner'))).toMatchObject({ ok: true, data: { alreadyAssigned: false } });
+    for (const refused of [join('managing_partner', 'suspended'), join('organization_admin'), join('intake_officer'), join('finance_officer')]) {
+      expect(await assign(refused)).toMatchObject({ ok: false, code: 'LAWYER_NOT_FOUND' });
+    }
+  });
 });

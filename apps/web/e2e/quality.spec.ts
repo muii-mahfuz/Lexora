@@ -136,3 +136,19 @@ test('an invitation leads with the firm, and Lexora has its icons', async ({ bro
     expect((await guest.request.get(path)).status(), path).toBe(200);
   }
 });
+
+test('a Matter keeps its number and title in view, and a Managing Partner can join it', async ({ browser }) => {
+  const page = await (await browser.newContext({ viewport: { width: 375, height: 600 } })).newPage();
+  await signIn(page, 'partner.a@lexora.test', SEED);
+  await page.goto(`${firm}/matters`);
+  await page.getByRole('main').getByRole('list').getByRole('link').first().click();
+  const title = await page.getByRole('heading', { level: 1 }).innerText();
+  const add = page.getByRole('button', { name: 'Add to team' });
+  await add.scrollIntoViewIfNeeded();
+  await page.mouse.wheel(0, 2000);
+  await expect(page.getByRole('heading', { level: 1 })).not.toBeInViewport();
+  await expect(page.getByText(/^LEX-MAT-/u).first()).toBeInViewport();
+  await expect(page.locator('[data-matter-bar]').getByText(title)).toBeInViewport();
+  await add.click();
+  await expect(page.getByRole('dialog').getByRole('option', { name: 'Tariq Partner (Managing Partner)' })).toBeAttached();
+});

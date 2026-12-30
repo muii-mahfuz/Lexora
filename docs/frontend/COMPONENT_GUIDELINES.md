@@ -22,6 +22,7 @@
 | `History` | What happened to a record | Oldest first, with who and when |
 | `Facts` | Label and value pairs | For details that are read, not changed |
 | `MatterTab` | Every mention of a Matter number | The signature of the product. Do not use its shape for anything else |
+| `MatterFrame` | Every page inside a Matter | Comes from the Matter's layout. It loads the Matter, shows errors, and keeps the number, title, state and tabs in view. Add a tab in `matterTabs` in `lib/navigation.ts` |
 | `RouteLine` | The path from request to Matter | Shows where a request is and whether it stopped |
 | `PageHeader` | The top of every firm page | Title, one line of context, up to two actions |
 | `Empty` | Nothing to show at all | Says why and offers the next step |

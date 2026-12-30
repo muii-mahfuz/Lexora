@@ -60,7 +60,7 @@ The table is the plan for later phases.
 
 ### Workspace
 
-**Built so far:** a page per Matter drawn as an open folder, with team, parties, client, billing and the original request. Managing Partners can add lawyers. The tabs below arrive with their features.
+**Built so far:** a page per Matter drawn as an open folder, with team, parties, client, billing and the original request. Managing Partners add lawyers and other Managing Partners to the team. The number, title and state stay in view while the page scrolls.
 
 ```text
 [LEX-MAT-2026-001]  Lease dispute            Open
@@ -70,7 +70,7 @@ Overview Cases Tasks Events Documents Notes Updates Team Finance Timeline
 Tab content                                  | Next dates
 ```
 
-The header stays sticky and compacts to reference, title and state on scroll. Creation dialogs opened here show the reference in their title.
+The header stays sticky and compacts to reference, title and state on scroll. Each tab has its own address under the Matter. A tab appears when its feature is built, and the row of tabs appears with the second tab. On phones the tabs are one drop-down. The first set is Overview, Tasks, Court dates (Cases and Events together), Documents, Notes and Timeline; the team stays on Overview. Creation dialogs opened here show the reference in their title.
 
 | Tab | Content |
 |---|---|

@@ -17,7 +17,7 @@ export interface MatterRow {
   createdAt: string;
   updatedAt: string;
   client: { id: string; name: string; type: 'person' | 'company' };
-  responsibleLawyer: { id: string; role: 'lawyer'; identity: { fullName: string } | null };
+  responsibleLawyer: { id: string; role: 'lawyer' | 'managing_partner'; identity: { fullName: string } | null };
 }
 
 export interface MatterDetail extends MatterRow {
