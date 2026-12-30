@@ -20,7 +20,7 @@ async function openMatter(page: Page, title: string, tab = ''): Promise<string> 
   await page.goto(`${firm}/matters`);
   const url = await page.getByRole('main').getByRole('link', { name: title }).filter({ visible: true }).getAttribute('href');
   await page.goto(url + tab);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+  await expect(page.locator('h1')).toHaveText(title); // Also behind an open panel.
   return url!;
 }
 
@@ -71,4 +71,49 @@ test('the lead restricts a document, lets one person in, archives it and brings 
   await expect(sadia.getByRole('button', { name: 'Edit details' })).toHaveCount(0);
   await sadia.getByRole('button', { name: 'Restore document' }).click();
   await expect(sadia.getByRole('button', { name: 'Edit details' })).toBeVisible();
+});
+
+test('a task and a mention reach the person as notifications that lead to them', async ({ browser }) => {
+  const title = unique('Check the berth log');
+  const sadia = await as(browser, 'sadia.rahman');
+  await openMatter(sadia, DEMURRAGE, '/tasks?new=1');
+  const form = sadia.getByRole('dialog');
+  await form.getByLabel('What needs doing').fill(title);
+  await form.getByLabel('Who will do it').selectOption('Farhan Counsel');
+  await form.getByLabel('Due on').fill('2027-03-01');
+  await form.getByRole('button', { name: 'Add task' }).click();
+  await expect(sadia.getByText('Task added')).toBeVisible();
+
+  const farhan = await as(browser, 'lawyer.shared');
+  await farhan.goto(`${firm}/matters`);
+  await farhan.getByRole('button', { name: /^Notifications, \d+ unread/u }).click();
+  const news = farhan.getByRole('dialog').getByRole('list', { name: 'Notifications' }).getByRole('link').filter({ hasText: title });
+  await expect(news).toContainText('Unread');
+  await expectAccessible(farhan);
+  await news.click();
+  const panel = farhan.getByRole('dialog');
+  await expect(panel.getByRole('heading', { name: title })).toBeVisible();
+
+  const note = panel.getByLabel('Write a note');
+  await note.pressSequentially('Checked. @sad');
+  const people = panel.getByRole('listbox', { name: 'People you can mention' });
+  await expect(people.getByRole('option', { name: 'Sadia Rahman' })).toBeVisible();
+  await expectAccessible(farhan);
+  await note.press('Escape');
+  await expect(people).toHaveCount(0);
+  await note.pressSequentially('i');
+  await note.press('Enter');
+  await expect(note).toHaveValue('Checked. @Sadia Rahman ');
+  await note.pressSequentially('it was free from day two.');
+  await panel.getByRole('button', { name: 'Save note' }).click();
+  await expect(farhan.getByText('Sadia Rahman will be told.')).toBeVisible();
+
+  await sadia.reload();
+  await sadia.getByRole('button', { name: /^Notifications, \d+ unread/u }).click();
+  await sadia.getByRole('link').filter({ hasText: 'Farhan Counsel mentioned you in a note' }).filter({ hasText: title }).click();
+  const chosen = sadia.getByRole('list', { name: 'Notes' }).locator('[aria-current]');
+  await expect(chosen).toContainText('it was free from day two.');
+  await sadia.getByRole('button', { name: /^Notifications/u }).click();
+  if (await sadia.getByRole('button', { name: 'Mark all as read' }).isVisible()) await sadia.getByRole('button', { name: 'Mark all as read' }).click();
+  await expect(sadia.getByRole('dialog').getByText('No unread notifications')).toBeVisible();
 });

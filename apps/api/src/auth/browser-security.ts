@@ -1,5 +1,8 @@
 export const SESSION_COOKIE_NAME = '__Host-lexora_session';
 
+/** Sent with a refresh that no person asked for, such as looking for new notifications. */
+export const BACKGROUND_HEADER = 'x-lexora-background';
+
 export interface HeaderRequest {
   method?: string;
   headers?: Record<string, string | string[] | undefined>;

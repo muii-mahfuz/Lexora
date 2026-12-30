@@ -1,6 +1,7 @@
 import type { MatterState, Prisma } from '@prisma/client';
 
 import { appendAudit, type AuditAction } from '../common/audit/audit-writer';
+import { personSelect, toPerson, type Person } from '../common/person';
 import { conflict } from '../common/problem';
 import type { Actor } from './access-policy';
 import { MATTER_CLOSED, type MatterRequestAccess } from './access-guard';
@@ -44,6 +45,18 @@ export async function teamAmong(tx: Prisma.TransactionClient, organizationId: st
     select: { id: true },
   });
   return new Set(rows.map((row) => row.id));
+}
+
+/** The people who can open this Matter: its team and every Managing Partner. */
+export async function matterReaders(tx: Prisma.TransactionClient, organizationId: string, matterId: string): Promise<Person[]> {
+  const rows = await tx.membership.findMany({
+    where: {
+      organizationId, state: 'active', identityId: { not: null },
+      OR: [{ role: 'managing_partner' }, { matterMemberships: { some: { matterId, removedAt: null } } }, { mattersResponsible: { some: { id: matterId } } }],
+    },
+    ...personSelect,
+  });
+  return rows.map(toPerson).sort((a, b) => a.name.localeCompare(b.name, ['en', 'bn']));
 }
 
 /** Records who changed what inside a Matter. Call it in the write's own transaction. */
