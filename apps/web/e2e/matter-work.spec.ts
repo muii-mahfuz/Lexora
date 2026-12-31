@@ -249,6 +249,33 @@ test('a Closed Matter can be read but not changed', async ({ page }) => {
   await expect(page.getByRole('button', { name: /^Add/u })).toHaveCount(0);
 });
 
+test('a completed court date from a Closed Matter remains on the Calendar', async ({ page }) => {
+  const title = 'Compromise recorded by the court';
+  await signIn(page, 'partner.a@lexora.test', SEED);
+  await openMatter(page, CLOSED, 'court-dates');
+  await page.getByRole('button', { name: 'Past' }).click();
+
+  const event = page.getByRole('main').getByRole('listitem').filter({ hasText: title });
+  const startsAt = await event.locator('time').getAttribute('datetime');
+  if (!startsAt) throw new Error('The completed court date has no timestamp.');
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Dhaka',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date(startsAt));
+  const year = parts.find((item) => item.type === 'year')?.value;
+  const month = parts.find((item) => item.type === 'month')?.value;
+  const date = parts.find((item) => item.type === 'day')?.value;
+  if (!year || !month || !date) throw new Error('Could not read the court date in Dhaka time.');
+  const day = `${year}-${month}-${date}`;
+
+  await page.goto(`${firm}/calendar?from=${day}`);
+  const calendarEvent = page.getByRole('main').getByRole('listitem').filter({ hasText: title });
+  await expect(calendarEvent).toContainText(CLOSED);
+  await expect(calendarEvent).toContainText('Completed');
+});
+
 for (const theme of ['light', 'dark'] as const) {
   test(`the Matter tabs meet WCAG AA and fit a small phone in ${theme} mode`, async ({ browser }) => {
     const page = await (await browser.newContext({ colorScheme: theme, viewport: { width: 320, height: 640 } })).newPage();
